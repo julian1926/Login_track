@@ -1,4 +1,4 @@
-package com.campus.proyecto_springboot.controller;
+ package com.campus.proyecto_springboot.controller;
 
 import com.campus.proyecto_springboot.model.Producto;
 import com.campus.proyecto_springboot.service.Producto.ProductoService;
@@ -15,11 +15,13 @@ public class ProductoController {
     @Autowired
     private ProductoService productoService;
 
+    // Obtener todos los productos
     @GetMapping
     public ResponseEntity<List<Producto>> getAll(){
         return ResponseEntity.ok(productoService.findAll());
     }
 
+    // Obtener producto por ID
     @GetMapping("/{id}")
     public ResponseEntity<Producto> getById(@PathVariable Long id){
         Producto producto = productoService.findById(id);
@@ -30,6 +32,7 @@ public class ProductoController {
         return ResponseEntity.ok(producto);
     }
 
+    // Obtener producto por nombre
     @GetMapping("/nombre/{nombre}")
     public ResponseEntity<Producto> getByNombre(@PathVariable String nombre){
         Producto producto = productoService.findByNombre(nombre);
@@ -40,12 +43,14 @@ public class ProductoController {
         return ResponseEntity.ok(producto);
     }
 
+    // Crear un nuevo producto
     @PostMapping
     public ResponseEntity<Producto> create(@RequestBody Producto producto){
         Producto nuevo = productoService.save(producto);
         return ResponseEntity.ok(nuevo);
     }
 
+    // Actualizar producto por ID
     @PutMapping("/{id}")
     public ResponseEntity<Producto> update(@PathVariable Long id, @RequestBody Producto datosActualizados){
         Producto existente = productoService.findById(id);
@@ -59,11 +64,11 @@ public class ProductoController {
         existente.setPrecio(datosActualizados.getPrecio());
         existente.setStock(datosActualizados.getStock());
 
-        Producto actualizado =productoService.save(existente);
-
+        Producto actualizado = productoService.save(existente);
         return ResponseEntity.ok(actualizado);
     }
 
+    // Eliminar producto por ID
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> delete(@PathVariable Long id){
         Producto existente = productoService.findById(id);
