@@ -91,5 +91,13 @@ public class ProductoController {
         productoService.deleteById(id);
         return ResponseEntity.noContent().build();
     }
+
+    @GetMapping("/stock-bajo")
+    public ResponseEntity<List<Producto>> productosConStockBajo(
+            @RequestParam(defaultValue = "10") Integer limite) {
+
+        List<Producto> productos = productoService.findByStockLessThan(limite);
+        return ResponseEntity.ok(productos);
+    }
 }
 

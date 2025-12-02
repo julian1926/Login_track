@@ -39,4 +39,8 @@ public class ProductoServiceImpl implements ProductoService{
         productoRepository.deleteById(id);
     }
 
+    @Override
+    public List<Producto> findByStockLessThan(Integer limite) {
+        return productoRepository.findByStockLessThan(limite);
+    }
 }

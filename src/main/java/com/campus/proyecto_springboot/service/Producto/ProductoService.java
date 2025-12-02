@@ -12,5 +12,5 @@ public interface ProductoService {
     Producto save(Producto producto);
     void deleteById(Long id);
     Producto findByNombre(String nombre);
-
+    List<Producto> findByStockLessThan(Integer limite);
 }

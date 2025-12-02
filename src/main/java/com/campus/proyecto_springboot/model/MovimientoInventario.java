@@ -21,10 +21,10 @@ public class MovimientoInventario {
     private LocalDateTime fecha;
 
     @Enumerated(EnumType.STRING)
-    @Column(nullable = false)
+    @Column(name = "tipo_movimiento", nullable = false)
     private TipoMovimiento tipoMovimiento;
 
-    @ManyToOne(fetch = FetchType.LAZY)
+    @ManyToOne
     @JoinColumn(name = "usuario_responsable_id", nullable = false)
     private Usuario usuarioResponsable;
 

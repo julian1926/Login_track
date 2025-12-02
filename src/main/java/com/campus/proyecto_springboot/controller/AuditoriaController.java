@@ -1,6 +1,7 @@
 package com.campus.proyecto_springboot.controller;
 
 import com.campus.proyecto_springboot.model.Auditoria;
+import com.campus.proyecto_springboot.model.TipoOperacion;
 import com.campus.proyecto_springboot.service.Auditoria.AuditoriaService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
@@ -74,5 +75,20 @@ public class AuditoriaController {
 
         auditoriaService.deleteById(id);
         return ResponseEntity.noContent().build();
+    }
+
+    // Listar todas o filtrar por usuario / tipo
+    @GetMapping
+    public ResponseEntity<List<Auditoria>> listar(
+            @RequestParam(required = false) String documento,
+            @RequestParam(required = false) TipoOperacion tipoOperacion) {
+
+        if (documento != null) {
+            return ResponseEntity.ok(auditoriaService.findByUsuarioDocumento(documento));
+        }
+        if (tipoOperacion != null) {
+            return ResponseEntity.ok(auditoriaService.findByTipoOperacion(tipoOperacion));
+        }
+        return ResponseEntity.ok(auditoriaService.findAll());
     }
 }

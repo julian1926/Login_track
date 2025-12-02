@@ -1,11 +1,15 @@
 package com.campus.proyecto_springboot.controller;
 
+import com.campus.proyecto_springboot.exception.ResourceNotFoundException;
 import com.campus.proyecto_springboot.model.MovimientoInventario;
 import com.campus.proyecto_springboot.service.MovimientoInventario.MovimientoInventarioService;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 @RestController
@@ -15,63 +19,79 @@ public class MovimientoInventarioController {
     @Autowired
     private MovimientoInventarioService movimientoInventarioService;
 
-    //obtener todos los movimientos
+    // Listar todos los movimientos
     @GetMapping
-    public ResponseEntity<List<MovimientoInventario>> getAll(){
-        return ResponseEntity.ok(movimientoInventarioService.findAll());
+    public ResponseEntity<List<MovimientoInventario>> listarTodos() {
+        List<MovimientoInventario> movimientos = movimientoInventarioService.findAll();
+        return ResponseEntity.ok(movimientos);
     }
 
-    //obtener movimientos por id
+    // Buscar movimiento por ID
     @GetMapping("/{id}")
-    public ResponseEntity<MovimientoInventario> getById(@PathVariable Long id){
-        MovimientoInventario movimientoInventario = movimientoInventarioService.findById(id);
+    public ResponseEntity<MovimientoInventario> buscarPorId(@PathVariable Long id) {
+        MovimientoInventario movimiento = movimientoInventarioService.findById(id);
 
-        if(movimientoInventario == null){
-            return ResponseEntity.notFound().build();
+        if (movimiento == null) {
+            throw new ResourceNotFoundException("Movimiento de inventario no encontrado con id: " + id);
         }
-        return ResponseEntity.ok(movimientoInventario);
+
+        return ResponseEntity.ok(movimiento);
     }
 
-    // Obtener producto por ususario responsable - no
-
-    // crear nuevo movimiento
+    // Registrar un nuevo movimiento de inventario (aplica lógica de stock)
     @PostMapping
-    public ResponseEntity<MovimientoInventario> create(@RequestBody MovimientoInventario movimientoInventario){
-        MovimientoInventario nuevo = movimientoInventarioService.save(movimientoInventario);
-        return ResponseEntity.ok(movimientoInventario);
+    public ResponseEntity<MovimientoInventario> crear(@RequestBody MovimientoInventario movimientoInventario) {
+        MovimientoInventario creado = movimientoInventarioService.save(movimientoInventario);
+        return ResponseEntity.status(HttpStatus.CREATED).body(creado);
     }
 
-    //actualizar por id
+    /**
+     * Actualización "ligera" de un movimiento existente.
+     * - No se cambia tipoMovimiento ni detalles (para no desbalancear stock).
+     * - Útil si necesitas corregir la fecha o las bodegas.
+     */
     @PutMapping("/{id}")
-    public ResponseEntity<MovimientoInventario> actualizar(@PathVariable Long id,@RequestBody MovimientoInventario movimientoActualizado ){
+    public ResponseEntity<MovimientoInventario> actualizar(
+            @PathVariable Long id,
+            @RequestBody MovimientoInventario movimientoInventario) {
+
         MovimientoInventario existente = movimientoInventarioService.findById(id);
 
-        if(existente == null){
-            return ResponseEntity.notFound().build();
-
+        if (existente == null) {
+            throw new ResourceNotFoundException("Movimiento de inventario no encontrado con id: " + id);
         }
 
-        existente.setTipoMovimiento(movimientoActualizado.getTipoMovimiento());
-        existente.setDetalles(movimientoActualizado.getDetalles());
-        existente.setBodegaDestino(movimientoActualizado.getBodegaDestino());
-        existente.setBodegaOrigen(movimientoActualizado.getBodegaOrigen());
-        existente.setFecha(movimientoActualizado.getFecha());
-        existente.setDetalles(movimientoActualizado.getDetalles());
-
-        MovimientoInventario actualizado = movimientoInventarioService.save(existente);
+        // Forzamos el id para que el service sepa que es actualización
+        movimientoInventario.setId(id);
+        MovimientoInventario actualizado = movimientoInventarioService.save(movimientoInventario);
         return ResponseEntity.ok(actualizado);
     }
 
-    //eliminar por id
+    // Eliminar movimiento por ID (no recalcula stock)
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> borrar(@PathVariable Long id){
+    public ResponseEntity<Void> borrar(@PathVariable Long id) {
         MovimientoInventario existente = movimientoInventarioService.findById(id);
 
-        if (existente == null){
-            return ResponseEntity.notFound().build();
+        if (existente == null) {
+            throw new ResourceNotFoundException("Movimiento de inventario no encontrado con id: " + id);
         }
+
         movimientoInventarioService.deleteById(id);
         return ResponseEntity.noContent().build();
     }
 
+    // Movimientos por rango de fechas
+    @GetMapping("/por-fecha")
+    public ResponseEntity<List<MovimientoInventario>> listarPorRango(
+            @RequestParam
+            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME)
+            LocalDateTime desde,
+            @RequestParam
+            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME)
+            LocalDateTime hasta) {
+
+        List<MovimientoInventario> movimientos =
+                movimientoInventarioService.findByFechaBetween(desde, hasta);
+        return ResponseEntity.ok(movimientos);
+    }
 }

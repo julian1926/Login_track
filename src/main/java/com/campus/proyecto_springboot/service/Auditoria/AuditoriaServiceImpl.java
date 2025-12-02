@@ -2,6 +2,7 @@ package com.campus.proyecto_springboot.service.Auditoria;
 
 import com.campus.proyecto_springboot.model.Auditoria;
 import com.campus.proyecto_springboot.model.Producto;
+import com.campus.proyecto_springboot.model.TipoOperacion;
 import com.campus.proyecto_springboot.repository.AuditoriaRepository;
 import com.campus.proyecto_springboot.repository.ProductoRepository;
 import com.campus.proyecto_springboot.service.Bodega.BodegaService;
@@ -36,4 +37,13 @@ public class AuditoriaServiceImpl implements AuditoriaService {
         auditoriaRepository.deleteById(id);
     }
 
+    @Override
+    public List<Auditoria> findByUsuarioDocumento(String documento) {
+        return auditoriaRepository.findByUsuarioResponsable_Documento(documento);
+    }
+
+    @Override
+    public List<Auditoria> findByTipoOperacion(TipoOperacion tipoOperacion) {
+        return auditoriaRepository.findByTipoOperacion(tipoOperacion);
+    }
 }
