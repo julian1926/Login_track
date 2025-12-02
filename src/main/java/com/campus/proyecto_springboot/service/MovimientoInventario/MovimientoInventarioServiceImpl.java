@@ -26,11 +26,6 @@ public class MovimientoInventarioServiceImpl implements MovimientoInventarioServ
     }
 
     @Override
-    public List<MovimientoInventario> findByUsuarioResponsable(String nombre){
-        return movimientoInventarioRepository.findByUsuarioResponsable(nombre);
-    }
-
-    @Override
     public MovimientoInventario save(MovimientoInventario movimientoInventario){
         return movimientoInventarioRepository.save(movimientoInventario);
     }

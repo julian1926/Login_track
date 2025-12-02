@@ -9,6 +9,5 @@ import java.util.List;
 @Repository
 public interface MovimientoInventarioRepository extends JpaRepository<MovimientoInventario, Long> {
 
-    List<MovimientoInventario> findByUsuarioResponsable(String nombreUsuario);
 
 }

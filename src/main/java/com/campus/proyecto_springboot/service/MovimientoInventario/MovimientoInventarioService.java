@@ -10,5 +10,4 @@ public interface MovimientoInventarioService {
     MovimientoInventario findById(Long id);
     MovimientoInventario save(MovimientoInventario movimientoInventario);
     void deleteById(Long id);
-    List<MovimientoInventario> findByUsuarioResponsable(String nombre);
 }
