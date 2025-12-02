@@ -290,7 +290,7 @@ document.addEventListener("DOMContentLoaded", () => {
     if (btnAudTodas) {
       btnAudTodas.addEventListener("click", async () => {
         try {
-          const auditorias = await apiFetch("/auditorias");
+          const auditorias = await apiFetch("/auditorias/listar");
           renderTable("auditoriasTableWrapper", auditorias, [
             "id",
             "tipoOperacion",

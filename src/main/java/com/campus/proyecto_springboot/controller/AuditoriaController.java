@@ -78,7 +78,7 @@ public class AuditoriaController {
     }
 
     // Listar todas o filtrar por usuario / tipo
-    @GetMapping
+    @GetMapping("/listar")
     public ResponseEntity<List<Auditoria>> listar(
             @RequestParam(required = false) String documento,
             @RequestParam(required = false) TipoOperacion tipoOperacion) {
