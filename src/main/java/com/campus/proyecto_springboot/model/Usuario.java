@@ -25,6 +25,8 @@ public class Usuario {
     @Column(unique = true, length = 20, nullable = false)
     private String documento;
 
+    private String password;
+
     @Enumerated(EnumType.STRING)
     @Column(name = "roles")
     private Role role;
