@@ -21,9 +21,8 @@ public class MovimientoInventarioController {
 
     // Listar todos los movimientos
     @GetMapping
-    public ResponseEntity<List<MovimientoInventario>> listarTodos() {
-        List<MovimientoInventario> movimientos = movimientoInventarioService.findAll();
-        return ResponseEntity.ok(movimientos);
+    public List<MovimientoInventario> listarMovimientos() {
+        return movimientoInventarioService.findAll();  // <-- Se serializa a JSON automáticamente
     }
 
     // Buscar movimiento por ID
@@ -40,9 +39,11 @@ public class MovimientoInventarioController {
 
     // Registrar un nuevo movimiento de inventario (aplica lógica de stock)
     @PostMapping
-    public ResponseEntity<MovimientoInventario> crear(@RequestBody MovimientoInventario movimientoInventario) {
-        MovimientoInventario creado = movimientoInventarioService.save(movimientoInventario);
-        return ResponseEntity.status(HttpStatus.CREATED).body(creado);
+    public ResponseEntity<MovimientoInventario> crearMovimiento(
+            @RequestBody MovimientoInventario movimiento) {
+
+        MovimientoInventario creado = movimientoInventarioService.save(movimiento);
+        return ResponseEntity.ok(creado);  // <-- Spring/Jackson lo serializa a JSON válido
     }
 
     /**

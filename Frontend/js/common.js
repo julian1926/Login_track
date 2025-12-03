@@ -86,37 +86,73 @@ async function apiFetch(path, options = {}) {
 }
 
 // Render de tabla genérico
-function renderTable(containerId, rows, columns) {
-  const container = document.getElementById(containerId);
-  if (!container) return;
-  if (!Array.isArray(rows) || !rows.length) {
-    container.innerHTML = "<p class='section-subtitle'>Sin resultados.</p>";
+function renderTable(wrapperId, data, columns) {
+  const wrapper = document.getElementById(wrapperId);
+  if (!wrapper) return;
+
+  wrapper.innerHTML = "";
+
+  if (!Array.isArray(data) || data.length === 0) {
+    const emptyMsg = document.createElement("p");
+    emptyMsg.className = "section-subtitle";
+    emptyMsg.textContent = "No hay datos para mostrar.";
+    wrapper.appendChild(emptyMsg);
     return;
   }
 
-  let html = "<table><thead><tr>";
-  columns.forEach((col) => {
-    html += `<th>${escapeHtml(col)}</th>`;
-  });
-  html += "</tr></thead><tbody>";
+  const table = document.createElement("table");
+  const thead = document.createElement("thead");
+  const tbody = document.createElement("tbody");
 
-  rows.forEach((row) => {
-    html += "<tr>";
-    columns.forEach((col) => {
-      let value = row[col];
+  const sample = data[0];
+  const cols = columns && columns.length ? columns : Object.keys(sample);
+
+  // Encabezados
+  const trHead = document.createElement("tr");
+  cols.forEach((col) => {
+    const th = document.createElement("th");
+    th.textContent = col;
+    trHead.appendChild(th);
+  });
+  thead.appendChild(trHead);
+
+  // Filas
+  data.forEach((row) => {
+    const tr = document.createElement("tr");
+
+    cols.forEach((col) => {
+      const td = document.createElement("td");
+      const value = row[col];
+      let display = "";
+
       if (value === null || value === undefined) {
-        value = "";
+        display = "";
+      } else if (col === "encargado" && typeof value === "object") {
+        // 👈 solo mostramos el nombre del encargado
+        display = value.nombre || value.username || value.documento || value.id;
       } else if (typeof value === "object") {
-        value = JSON.stringify(value);
+        // Para otros objetos anidados, mostramos algo corto
+        display =
+          value.nombre ||
+          value.descripcion ||
+          value.id ||
+          JSON.stringify(value);
+      } else {
+        display = value;
       }
-      html += `<td>${escapeHtml(String(value))}</td>`;
+
+      td.textContent = display;
+      tr.appendChild(td);
     });
-    html += "</tr>";
+
+    tbody.appendChild(tr);
   });
 
-  html += "</tbody></table>";
-  container.innerHTML = html;
+  table.appendChild(thead);
+  table.appendChild(tbody);
+  wrapper.appendChild(table);
 }
+
 
 function escapeHtml(str) {
   return str
@@ -124,3 +160,39 @@ function escapeHtml(str) {
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;");
 }
+
+function parseJwt(token) {
+  try {
+    const base64Url = token.split('.')[1];
+    const base64 = base64Url.replace(/-/g, '+').replace(/_/g, '/');
+    const jsonPayload = decodeURIComponent(
+      atob(base64)
+        .split('')
+        .map(c => '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2))
+        .join('')
+    );
+    return JSON.parse(jsonPayload);
+  } catch (e) {
+    console.error("No se pudo parsear el JWT:", e);
+    return null;
+  }
+}
+
+function getCurrentUser() {
+  const token = getToken();
+  if (!token) return null;
+
+  const payload = parseJwt(token);
+  if (!payload) return null;
+
+  return {
+    documento: payload.sub || null,
+    role: payload.role || null,
+    // en tu token pusiste "permissions" y "authorities"
+    permissions: Array.isArray(payload.permissions)
+      ? payload.permissions
+      : (Array.isArray(payload.authorities) ? payload.authorities : []),
+    exp: payload.exp || null
+  };
+}
+

@@ -6,6 +6,8 @@ import com.campus.proyecto_springboot.model.*;
 import com.campus.proyecto_springboot.repository.MovimientoInventarioRepository;
 import com.campus.proyecto_springboot.repository.ProductoRepository;
 import com.campus.proyecto_springboot.repository.UsuarioRepository;
+import com.campus.proyecto_springboot.security.CurrentUserService;
+import com.campus.proyecto_springboot.service.Auditoria.AuditoriaContextService;
 import jakarta.transaction.Transactional;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.core.Authentication;
@@ -27,6 +29,12 @@ public class MovimientoInventarioServiceImpl implements MovimientoInventarioServ
     @Autowired
     private UsuarioRepository usuarioRepository;
 
+    @Autowired
+    private CurrentUserService currentUserService;
+
+    @Autowired
+    private AuditoriaContextService auditoriaContextService;
+
     @Override
     public List<MovimientoInventario> findAll() {
         return movimientoInventarioRepository.findAll();
@@ -46,6 +54,8 @@ public class MovimientoInventarioServiceImpl implements MovimientoInventarioServ
     @Transactional
     public MovimientoInventario save(MovimientoInventario movimientoInventario) {
 
+        Long userId = currentUserService.getCurrentUserId();
+        auditoriaContextService.setUsuarioActual(userId);
         // Solo aplicamos lógica de stock cuando es un movimiento nuevo
         if (movimientoInventario.getId() != null) {
             // Si quieres, aquí puedes lanzar excepción para prohibir actualizaciones:
@@ -151,9 +161,9 @@ public class MovimientoInventarioServiceImpl implements MovimientoInventarioServ
 
     @Override
     public void deleteById(Long id) {
+        Long userId = currentUserService.getCurrentUserId();
+        auditoriaContextService.setUsuarioActual(userId);
         movimientoInventarioRepository.deleteById(id);
-        // OJO: aquí NO revertimos el stock.
-        // Si quisieras que el delete afecte al stock, hay que implementar la lógica inversa.
     }
 
     @Override

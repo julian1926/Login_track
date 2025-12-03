@@ -24,7 +24,7 @@ public class Auditoria {
     private LocalDateTime fechaHora;
 
     @ManyToOne
-    @JoinColumn(name = "usuario_responsable_id", nullable = false)
+    @JoinColumn(name = "usuario_responsable_id")
     private Usuario usuarioResponsable;
 
     @Column(nullable = false)

@@ -1,5 +1,6 @@
 package com.campus.proyecto_springboot.model;
 
+import com.fasterxml.jackson.annotation.JsonBackReference;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
@@ -23,5 +24,6 @@ public class DetalleMovimiento {
 
     @ManyToOne
     @JoinColumn(name = "movimiento_id", nullable = false)
+    @JsonBackReference
     private MovimientoInventario movimiento;
 }

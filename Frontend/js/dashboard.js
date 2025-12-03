@@ -6,9 +6,22 @@ document.addEventListener("DOMContentLoaded", () => {
       window.location.href = "index.html?auth=required";
       return;
     }
-  
+
+    const currentUser = getCurrentUser();
+    const role = currentUser?.role || "USER";
+    const permissions = currentUser?.permissions || [];
+
+    // mostrar info en el chip de usuario (si lo tienes)
     const userChip = document.getElementById("userChip");
     const userChipText = document.getElementById("userChipText");
+    if (userChip && userChipText) {
+      userChipText.textContent = `${currentUser?.documento || ""} (${role})`;
+      userChip.hidden = false;
+    }
+
+    // aplicar restricciones de acceso según permisos
+    setupDashboardAccess(role, permissions);
+  
     const logoutBtn = document.getElementById("logoutBtn");
   
     // Actualizar chip de usuario
@@ -60,21 +73,36 @@ document.addEventListener("DOMContentLoaded", () => {
     // ===== BODEGAS =====
     const bodegaForm = document.getElementById("bodegaForm");
     const btnListBodegas = document.getElementById("btnListBodegas");
-  
+
     if (bodegaForm) {
       bodegaForm.addEventListener("submit", async (e) => {
         e.preventDefault();
+
         const nombre = document.getElementById("bodNombre").value.trim();
         const ubicacion = document.getElementById("bodUbicacion").value.trim();
-        const capacidad = Number(
-          document.getElementById("bodCapacidad").value
-        );
-        const encargado = document.getElementById("bodEncargado").value.trim();
-  
+        const capacidad = document.getElementById("bodCapacidad").value;
+        const encargadoId = document.getElementById("bodEncargadoId").value;
+
+        if (!nombre || !ubicacion || !capacidad) {
+          renderAlert("Nombre, ubicación y capacidad son obligatorios.", "error");
+          return;
+        }
+
+        const payload = {
+          nombre,
+          ubicacion,
+          capacidad: Number(capacidad)
+        };
+
+        if (encargadoId) {
+          // Enviamos un objeto Usuario con solo el id
+          payload.encargado = { id: Number(encargadoId) };
+        }
+
         try {
           await apiFetch("/bodegas", {
             method: "POST",
-            body: JSON.stringify({ nombre, ubicacion, capacidad, encargado }),
+            body: JSON.stringify(payload),
           });
           renderAlert("Bodega creada correctamente.", "success");
           bodegaForm.reset();
@@ -83,6 +111,7 @@ document.addEventListener("DOMContentLoaded", () => {
         }
       });
     }
+
   
     if (btnListBodegas) {
       btnListBodegas.addEventListener("click", async () => {
@@ -93,7 +122,7 @@ document.addEventListener("DOMContentLoaded", () => {
             "nombre",
             "ubicacion",
             "capacidad",
-            "encargado",
+            "encargado"
           ]);
           renderAlert("Bodegas cargadas correctamente.", "success");
         } catch (err) {
@@ -172,42 +201,75 @@ document.addEventListener("DOMContentLoaded", () => {
     // ===== MOVIMIENTOS =====
     const movimientoForm = document.getElementById("movimientoForm");
     const btnListMovimientos = document.getElementById("btnListMovimientos");
-    const movimientosFechaForm = document.getElementById(
-      "movimientosFechaForm"
-    );
-  
+    const movimientosFechaForm = document.getElementById("movimientosFechaForm");
+
     if (movimientoForm) {
       movimientoForm.addEventListener("submit", async (e) => {
         e.preventDefault();
-        const jsonText = document
-          .getElementById("movimientoJson")
-          .value.trim();
-        if (!jsonText) {
-          renderAlert("Pegá un JSON válido para el movimiento.", "error");
+
+        const tipoMovimiento = document.getElementById("movTipo").value;
+        const bodegaOrigenId = document.getElementById("movBodegaOrigen").value;
+        const bodegaDestinoId = document.getElementById("movBodegaDestino").value;
+        const productoId = document.getElementById("movProductoId").value;
+        const cantidad = document.getElementById("movCantidad").value;
+
+        if (!tipoMovimiento) {
+          renderAlert("Selecciona el tipo de movimiento.", "error");
           return;
         }
-        let payload;
-        try {
-          payload = JSON.parse(jsonText);
-        } catch (err) {
+        if (!productoId || !cantidad) {
+          renderAlert("Producto y cantidad son obligatorios.", "error");
+          return;
+        }
+
+        // Validaciones según tipo
+        if (tipoMovimiento === "ENTRADA" && !bodegaDestinoId) {
+          renderAlert("Para una ENTRADA necesitás especificar la bodega destino.", "error");
+          return;
+        }
+        if (tipoMovimiento === "SALIDA" && !bodegaOrigenId) {
+          renderAlert("Para una SALIDA necesitás especificar la bodega origen.", "error");
+          return;
+        }
+        if (tipoMovimiento === "TRANSFERENCIA" && (!bodegaOrigenId || !bodegaDestinoId)) {
           renderAlert(
-            "El JSON del movimiento no es válido: " + err.message,
+            "Para una TRANSFERENCIA necesitás especificar bodega origen y destino.",
             "error"
           );
           return;
         }
-  
+
+        // Armamos el payload esperado por el backend
+        const payload = {
+          tipoMovimiento: tipoMovimiento,
+          detalles: [
+            {
+              producto: { id: Number(productoId) },
+              cantidad: Number(cantidad),
+            },
+          ],
+        };
+
+        if (bodegaOrigenId) {
+          payload.bodegaOrigen = { id: Number(bodegaOrigenId) };
+        }
+        if (bodegaDestinoId) {
+          payload.bodegaDestino = { id: Number(bodegaDestinoId) };
+        }
+
         try {
           await apiFetch("/movimientoInventario", {
             method: "POST",
             body: JSON.stringify(payload),
           });
           renderAlert("Movimiento creado correctamente.", "success");
+          movimientoForm.reset();
         } catch (err) {
           renderAlert("Error al crear movimiento: " + err.message, "error");
         }
       });
     }
+
   
     if (btnListMovimientos) {
       btnListMovimientos.addEventListener("click", async () => {
@@ -273,7 +335,7 @@ document.addEventListener("DOMContentLoaded", () => {
         const qs = query.length ? "?" + query.join("&") : "";
   
         try {
-          const auditorias = await apiFetch("/auditorias" + qs);
+          const auditorias = await apiFetch("/auditorias/listar" + qs);
           renderTable("auditoriasTableWrapper", auditorias, [
             "id",
             "tipoOperacion",
@@ -290,7 +352,7 @@ document.addEventListener("DOMContentLoaded", () => {
     if (btnAudTodas) {
       btnAudTodas.addEventListener("click", async () => {
         try {
-          const auditorias = await apiFetch("/auditorias/listar");
+          const auditorias = await apiFetch("/auditorias");
           renderTable("auditoriasTableWrapper", auditorias, [
             "id",
             "tipoOperacion",
@@ -360,4 +422,63 @@ document.addEventListener("DOMContentLoaded", () => {
     // Estado inicial del panel
     showDashboardSubtab("bodegas");
   });
+  
+
+  function setupDashboardAccess(role, permissions) {
+    // Es admin si el rol es ADMIN o si tiene permisos de usuarios
+    const isAdmin =
+      role === "ADMIN" || permissions.includes("READ_USERS") || permissions.includes("CREATE_USERS");
+  
+    // permisos relacionados con movimientos
+    const movimientoPerms = permissions.filter(p =>
+      p.includes("MOVIMIENTO_INVENTARIO")
+    );
+  
+    // Usuario "normal" = tiene solo permisos de movimiento inventario
+    const isMovimientoOnly =
+      !isAdmin &&
+      movimientoPerms.length > 0 &&
+      movimientoPerms.length === permissions.length;
+  
+    // Si es admin → no restringimos nada
+    if (isAdmin) {
+      return;
+    }
+  
+    // Si es usuario normal con permisos SOLO de movimientos
+    if (isMovimientoOnly) {
+      // 1. Ocultar tabs de otras secciones
+      const tabButtons = document.querySelectorAll(".tab-btn[data-target]");
+      tabButtons.forEach((btn) => {
+        const target = btn.dataset.target; // ej: "subtab-bodegas"
+        if (target !== "subtab-movimientos") {
+          btn.style.display = "none";
+          const section = document.getElementById(target);
+          if (section) {
+            section.hidden = true;
+          }
+        } else {
+          // Aseguramos que Movimientos esté visible y activo
+          btn.classList.add("tab-btn--active");
+          const section = document.getElementById(target);
+          if (section) {
+            section.hidden = false;
+          }
+        }
+      });
+  
+      // 2. Ocultar elementos marcados como solo para admin (si ya los tenías)
+      const adminOnlyEls = document.querySelectorAll("[data-admin-only]");
+      adminOnlyEls.forEach((el) => {
+        el.style.display = "none";
+        el.setAttribute("aria-hidden", "true");
+      });
+  
+      // 3. Mensaje informativo
+      renderAlert(
+        "Estás logueado como usuario con permisos SOLO sobre Movimientos. Las demás secciones están restringidas.",
+        "info"
+      );
+    }
+  }
   

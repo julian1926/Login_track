@@ -8,5 +8,5 @@ import org.springframework.stereotype.Repository;
 public interface UsuarioRepository extends JpaRepository<Usuario, Long> {
 
     Usuario findByDocumento(String documento);
-
+    Usuario findByNombre(String nombre);
 }

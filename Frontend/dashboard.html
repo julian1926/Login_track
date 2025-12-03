@@ -115,8 +115,11 @@
                   <input id="bodCapacidad" type="number" min="0" required placeholder="Capacidad en unidades" />
                 </div>
                 <div class="form-group">
-                  <label for="bodEncargado">Encargado</label>
-                  <input id="bodEncargado" type="text" required placeholder="Nombre del encargado" />
+                  <label for="bodEncargadoId">Encargado (ID de usuario)</label>
+                  <input id="bodEncargadoId"
+                         type="number"
+                         min="1"
+                         placeholder="Ej: 1" />
                 </div>
               </div>
               <div class="btn-row">
@@ -182,36 +185,72 @@
             <h2 class="section-title">Movimientos de inventario</h2>
             <p class="section-subtitle">
               Registrar movimientos (entrada/salida/transferencia) y filtrar por fechas.
-              El cuerpo se envía como JSON crudo para adaptarse a tu backend.
+              Los datos se envían como JSON al backend, pero acá lo cargás con un formulario.
             </p>
-
+          
+            <!-- FORM MOVIMIENTO -->
             <form id="movimientoForm">
-              <div class="form-group">
-                <label for="movimientoJson">JSON del movimiento</label>
-                <textarea id="movimientoJson" aria-describedby="movJsonHelp"
-                          placeholder='{
-  "tipoMovimiento": "ENTRADA",
-  "bodegaDestino": { "id": 1 },
-  "detalles": [
-    { "producto": { "id": 1 }, "cantidad": 5 }
-  ]
-}'></textarea>
-                <small id="movJsonHelp" class="section-subtitle">
-                  Ajusta este JSON al formato exacto que espera tu entidad <code>MovimientoInventario</code>.
-                </small>
+              <div class="form-grid">
+                <div class="form-group">
+                  <label for="movTipo">Tipo de movimiento</label>
+                  <select id="movTipo" required>
+                    <option value="">Selecciona...</option>
+                    <option value="ENTRADA">Entrada</option>
+                    <option value="SALIDA">Salida</option>
+                    <option value="TRANSFERENCIA">Transferencia</option>
+                  </select>
+                </div>
+          
+                <div class="form-group">
+                  <label for="movBodegaOrigen">Bodega origen (ID)</label>
+                  <input id="movBodegaOrigen" type="number" min="1"
+                         placeholder="Solo SALIDA / TRANSFERENCIA" />
+                </div>
+          
+                <div class="form-group">
+                  <label for="movBodegaDestino">Bodega destino (ID)</label>
+                  <input id="movBodegaDestino" type="number" min="1"
+                         placeholder="Solo ENTRADA / TRANSFERENCIA" />
+                </div>
               </div>
+          
+              <div class="form-grid">
+                <div class="form-group">
+                  <label for="movProductoId">Producto (ID)</label>
+                  <input id="movProductoId" type="number" min="1" required
+                         placeholder="ID del producto" />
+                </div>
+          
+                <div class="form-group">
+                  <label for="movCantidad">Cantidad</label>
+                  <input id="movCantidad" type="number" min="1" required
+                         placeholder="Cantidad a mover" />
+                </div>
+              </div>
+          
+              <p class="section-subtitle">
+                Por ahora se registra un producto por movimiento. Si necesitas varios productos,
+                se puede extender esta sección más adelante.
+              </p>
+          
               <div class="btn-row">
-                <button type="submit" class="btn btn-primary btn-sm">
+                <!-- Solo ADMIN debería poder crear, lo marcamos para permisos en front -->
+                <button type="submit"
+                        class="btn btn-primary btn-sm"
+                        data-admin-only
+                        data-hide="true">
                   <span class="icon">📥</span>
                   <span>Crear movimiento</span>
                 </button>
+          
                 <button type="button" id="btnListMovimientos" class="btn btn-outline btn-sm">
                   <span class="icon">📋</span>
                   <span>Listar movimientos</span>
                 </button>
               </div>
             </form>
-
+          
+            <!-- FILTRO POR FECHAS -->
             <form id="movimientosFechaForm" class="mt-2">
               <div class="form-grid">
                 <div class="form-group">
@@ -230,9 +269,10 @@
                 </button>
               </div>
             </form>
-
+          
             <div class="table-wrapper" id="movimientosTableWrapper" aria-label="Listado de movimientos"></div>
           </section>
+          
 
           <!-- AUDITORÍAS -->
           <section id="subtab-auditorias" class="subsection" hidden>
