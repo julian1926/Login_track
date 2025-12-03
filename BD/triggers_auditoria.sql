@@ -109,3 +109,7 @@ CREATE TRIGGER tr_aud_usuarios
 AFTER INSERT OR UPDATE OR DELETE ON usuarios
 FOR EACH ROW
 EXECUTE FUNCTION fn_registrar_auditoria();
+
+
+ALTER TABLE auditorias
+  ALTER COLUMN usuario_responsable_id DROP NOT NULL;
