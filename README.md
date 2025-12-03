@@ -118,6 +118,21 @@ mvn spring-boot:run
 
 El servidor estará disponible en: `http://localhost:8081`
 
+**Nota importante**: Al iniciar por primera vez, la aplicación creará automáticamente un usuario **root/admin** si no existe ningún usuario ADMIN en el sistema. Las credenciales por defecto son:
+
+- **Documento**: `root`
+- **Contraseña**: `admin123`
+- **Rol**: ADMIN
+
+Puedes configurar estas credenciales en `application.properties`:
+```properties
+app.root.user.documento=root
+app.root.user.password=admin123
+app.root.user.nombre=Administrador Root
+```
+
+**⚠️ IMPORTANTE**: Cambiar la contraseña del usuario root después del primer acceso por seguridad.
+
 ### 5. Configurar el Frontend
 
 1. Abre el frontend en un servidor web local (puedes usar Live Server en VS Code o cualquier servidor HTTP):
@@ -142,6 +157,7 @@ LogiTrack_Proyecto_SpringBoot/
 │
 ├── src/main/java/com/campus/proyecto_springboot/
 │   ├── config/              # Configuración de seguridad y filtros
+│   │   ├── DataInitializer.java
 │   │   ├── JwtFilter.java
 │   │   └── SecurityConfig.java
 │   │
@@ -283,13 +299,30 @@ LogiTrack_Proyecto_SpringBoot/
 
 ## 🔐 Autenticación JWT
 
+### Usuario Root (Admin Inicial)
+
+Al iniciar la aplicación por primera vez, se crea automáticamente un usuario **root/admin** si no existe ningún usuario ADMIN en el sistema. Este usuario tiene:
+
+- **Documento**: `root` (configurable en `application.properties`)
+- **Contraseña**: `admin123` (configurable en `application.properties`)
+- **Nombre**: `Administrador Root` (configurable en `application.properties`)
+- **Rol**: ADMIN
+
+**Comportamiento**:
+- Si existe al menos un usuario ADMIN, no se crea el usuario root
+- Si el usuario root existe pero no es ADMIN, se promociona automáticamente a ADMIN
+- Puedes usar este usuario para crear otros administradores y gestionar el sistema
+
+**⚠️ IMPORTANTE**: Cambiar la contraseña del usuario root después del primer acceso por seguridad.
+
 ### Flujo de Autenticación
 
-1. **Registro/Login**: El usuario se registra o inicia sesión en `/auth/register` o `/auth/login`
-2. **Generación de Token**: El servidor genera un JWT con la información del usuario
-3. **Almacenamiento**: El frontend almacena el token en `localStorage`
-4. **Envío en Requests**: Todas las peticiones incluyen el header `Authorization: Bearer <token>`
-5. **Validación**: El `JwtFilter` valida el token en cada petición protegida
+1. **Inicialización**: Al arrancar, se verifica si existe un usuario ADMIN, si no, se crea el usuario root
+2. **Registro/Login**: El usuario se registra o inicia sesión en `/auth/register` o `/auth/login`
+3. **Generación de Token**: El servidor genera un JWT con la información del usuario
+4. **Almacenamiento**: El frontend almacena el token en `localStorage`
+5. **Envío en Requests**: Todas las peticiones incluyen el header `Authorization: Bearer <token>`
+6. **Validación**: El `JwtFilter` valida el token en cada petición protegida
 
 ### Estructura del Token JWT
 
@@ -311,11 +344,18 @@ El token se genera utilizando:
 
 ## 👥 Sistema de Roles y Permisos
 
+### Asignación de Roles
+
+- **Registro de usuarios**: Todos los usuarios nuevos se registran automáticamente con rol `USER`
+- **Promoción a ADMIN**: Solo un administrador puede promover un usuario USER a ADMIN mediante el endpoint `/api/usuarios/{id}/rol`
+- **Seguridad**: Los usuarios no pueden auto-promoverse ni registrarse directamente como ADMIN
+
 ### Roles Disponibles
 
 #### ADMIN
 Tiene acceso completo al sistema:
 - ✅ Lectura, creación y eliminación de usuarios
+- ✅ **Cambio de roles de usuarios** (promover USER a ADMIN o degradar ADMIN a USER)
 - ✅ Lectura, creación y eliminación de movimientos de inventario
 - ✅ Acceso total a bodegas, productos y auditorías
 
@@ -325,6 +365,7 @@ Tiene acceso limitado:
 - ✅ Creación de movimientos de inventario
 - ✅ Eliminación de movimientos de inventario
 - ❌ No puede gestionar usuarios, bodegas, productos ni auditorías
+- ❌ No puede cambiar roles de usuarios
 
 ### Permisos Disponibles
 
@@ -357,17 +398,18 @@ http://localhost:8081
 ### Autenticación (`/auth`)
 
 #### POST `/auth/register`
-Registra un nuevo usuario.
+Registra un nuevo usuario. **Todos los usuarios se registran automáticamente con rol USER**. Solo los administradores pueden promover usuarios a ADMIN.
 
 **Request Body:**
 ```json
 {
   "nombre": "Juan Pérez",
   "documento": "123456789",
-  "password": "password123",
-  "role": "USER"
+  "password": "password123"
 }
 ```
+
+**Nota:** El campo `role` no es necesario y será ignorado si se envía. Todos los nuevos usuarios se crean con rol `USER`.
 
 **Response:** Usuario creado (200 OK)
 
@@ -743,6 +785,26 @@ Elimina un usuario.
 
 ---
 
+#### PATCH `/api/usuarios/{id}/rol`
+Cambia el rol de un usuario. **Solo los administradores pueden cambiar roles.**
+
+**Request Body:**
+```json
+{
+  "nuevoRol": "ADMIN"
+}
+```
+
+**Valores válidos para `nuevoRol`:**
+- `USER` - Usuario normal (Empleado)
+- `ADMIN` - Administrador
+
+**Response:** Usuario actualizado con el nuevo rol (200 OK)
+
+**Nota:** Este es el único método para promover un usuario USER a ADMIN. Los usuarios no pueden auto-promoverse ni registrarse como ADMIN.
+
+---
+
 ### Auditorías (`/auditorias`)
 
 **Requiere:** Rol ADMIN
@@ -904,12 +966,18 @@ Asegúrate de que el backend esté ejecutándose en ese puerto antes de usar el 
 
 1. **Login/Registro** (`index.html`):
    - Permite registrarse o iniciar sesión
+   - **Todos los usuarios se registran automáticamente con rol USER**
+   - No se puede seleccionar el rol durante el registro
    - Al iniciar sesión, redirige al dashboard
 
 2. **Dashboard** (`dashboard.html`):
-   - Secciones: Bodegas, Productos, Movimientos, Auditorías, Reportes
+   - Secciones: Bodegas, Productos, Movimientos, Auditorías, Usuarios (solo ADMIN), Reportes
    - Acceso basado en permisos del usuario
    - Funcionalidad completa de CRUD para cada módulo
+   - **Gestión de Usuarios (solo ADMIN)**:
+     - Listar todos los usuarios del sistema
+     - Cambiar el rol de usuarios (USER ↔ ADMIN)
+     - Solo los administradores pueden promocionar usuarios a ADMIN
 
 ---
 
@@ -943,7 +1011,20 @@ http://localhost:8081/swagger-ui.html
 
 ## 💡 Ejemplos de Uso
 
-### Ejemplo 1: Registrar un Producto
+### Ejemplo 1: Iniciar Sesión con Usuario Root
+
+```bash
+curl -X POST http://localhost:8081/auth/login \
+  -H "Content-Type: application/json" \
+  -d '{
+    "documento": "root",
+    "password": "admin123"
+  }'
+```
+
+**Response:** Token JWT que puedes usar para autenticarte en otros endpoints.
+
+### Ejemplo 2: Registrar un Producto
 
 ```bash
 curl -X POST http://localhost:8081/productos \
@@ -957,7 +1038,7 @@ curl -X POST http://localhost:8081/productos \
   }'
 ```
 
-### Ejemplo 2: Crear una Entrada de Inventario
+### Ejemplo 3: Crear una Entrada de Inventario
 
 ```bash
 curl -X POST http://localhost:8081/movimientoInventario \
@@ -979,18 +1060,29 @@ curl -X POST http://localhost:8081/movimientoInventario \
   }'
 ```
 
-### Ejemplo 3: Obtener Resumen de Reportes
+### Ejemplo 4: Obtener Resumen de Reportes
 
 ```bash
 curl -X GET http://localhost:8081/reportes/resumen \
   -H "Authorization: Bearer <tu-token-jwt>"
 ```
 
-### Ejemplo 4: Filtrar Movimientos por Fecha
+### Ejemplo 5: Filtrar Movimientos por Fecha
 
 ```bash
 curl -X GET "http://localhost:8081/movimientoInventario/por-fecha?desde=2024-01-01T00:00:00&hasta=2024-01-31T23:59:59" \
   -H "Authorization: Bearer <tu-token-jwt>"
+```
+
+### Ejemplo 6: Cambiar Rol de Usuario (Solo ADMIN)
+
+```bash
+curl -X PATCH http://localhost:8081/api/usuarios/2/rol \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer <tu-token-jwt>" \
+  -d '{
+    "nuevoRol": "ADMIN"
+  }'
 ```
 
 ---
@@ -1074,6 +1166,8 @@ Si necesitas agregar más orígenes, modifica esta configuración.
 - Las contraseñas se encriptan en el servicio de usuarios
 - El stock se actualiza automáticamente al crear movimientos
 - Los triggers de auditoría se ejecutan a nivel de base de datos
+- **Usuario root**: Se crea automáticamente al iniciar la aplicación si no existe ningún ADMIN
+- El componente `DataInitializer` se ejecuta al arrancar y verifica/crea el usuario root
 
 ### Producción
 

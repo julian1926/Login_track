@@ -5,7 +5,6 @@ import com.campus.proyecto_springboot.dto.LoginRequest;
 import com.campus.proyecto_springboot.dto.RegisterRequest;
 import com.campus.proyecto_springboot.model.Usuario;
 import com.campus.proyecto_springboot.service.JwtUtil;
-import com.campus.proyecto_springboot.service.Usuario.UsuarioService;
 import com.campus.proyecto_springboot.service.Usuario.UsuarioServiceImpl;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
@@ -21,11 +20,13 @@ public class AuthController {
 
     @PostMapping("/register")
     public Usuario register(@RequestBody RegisterRequest request){
+        // Solo se pueden registrar usuarios con rol USER
+        // Los ADMIN solo pueden ser creados o promovidos por otros ADMIN
         return usuarioService.register(
                 request.getNombre(),
                 request.getPassword(),
                 request.getDocumento(),
-                request.getRole()
+                com.campus.proyecto_springboot.model.Role.USER
         );
     }
 

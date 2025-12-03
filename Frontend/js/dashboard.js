@@ -19,6 +19,15 @@ document.addEventListener("DOMContentLoaded", () => {
       userChip.hidden = false;
     }
 
+    // Ocultar elementos solo para admin si no es admin
+    const isAdmin = role === "ADMIN" || permissions.includes("READ_USERS") || permissions.includes("CREATE_USERS");
+    if (!isAdmin) {
+      document.querySelectorAll("[data-admin-only]").forEach((el) => {
+        el.style.display = "none";
+        el.setAttribute("aria-hidden", "true");
+      });
+    }
+
     // aplicar restricciones de acceso según permisos
     setupDashboardAccess(role, permissions);
   
@@ -48,19 +57,48 @@ document.addEventListener("DOMContentLoaded", () => {
       productos: document.getElementById("subtab-productos"),
       movimientos: document.getElementById("subtab-movimientos"),
       auditorias: document.getElementById("subtab-auditorias"),
+      usuarios: document.getElementById("subtab-usuarios"),
       reportes: document.getElementById("subtab-reportes"),
     };
   
     function showDashboardSubtab(name) {
+      // Validar que la sección existe
+      if (!dashboardSubtabs[name]) {
+        console.warn(`Sección "${name}" no encontrada`);
+        return;
+      }
+      
+      // Ocultar todas las secciones primero
       Object.entries(dashboardSubtabs).forEach(([key, el]) => {
         if (!el) return;
-        el.hidden = key !== name;
+        el.hidden = true;
+        el.style.display = 'none';
       });
+      
+      // Mostrar solo la sección seleccionada
+      const selectedSection = dashboardSubtabs[name];
+      if (selectedSection) {
+        selectedSection.hidden = false;
+        selectedSection.style.display = 'block';
+      }
+      
+      // Actualizar el estado activo de los botones del navbar
       dashboardSubtabButtons.forEach((btn) => {
         const isActive = btn.getAttribute("data-subtab") === name;
         btn.classList.toggle("tab-btn--active", isActive);
+        btn.setAttribute("aria-selected", String(isActive));
       });
+      
+      // Limpiar alertas
       renderAlert("");
+      
+      // Hacer scroll suave al inicio del área de contenido (no al inicio de la sección para evitar saltos)
+      const contentBody = document.querySelector('.content-body');
+      if (contentBody) {
+        setTimeout(() => {
+          contentBody.scrollTop = 0;
+        }, 100);
+      }
     }
   
     dashboardSubtabButtons.forEach((btn) => {
@@ -419,7 +457,153 @@ document.addEventListener("DOMContentLoaded", () => {
       });
     }
   
-    // Estado inicial del panel
+    // ===== USUARIOS =====
+    const btnListUsuarios = document.getElementById("btnListUsuarios");
+    const cambiarRolForm = document.getElementById("cambiarRolForm");
+    const usuariosRolForm = document.getElementById("usuariosRolForm");
+    const btnCancelarCambioRol = document.getElementById("btnCancelarCambioRol");
+
+    if (btnListUsuarios) {
+      btnListUsuarios.addEventListener("click", async () => {
+        try {
+          const usuarios = await apiFetch("/api/usuarios");
+          
+          // Crear una tabla con botones para cambiar rol
+          const wrapper = document.getElementById("usuariosTableWrapper");
+          if (!wrapper) return;
+
+          wrapper.innerHTML = "";
+
+          if (!Array.isArray(usuarios) || usuarios.length === 0) {
+            const emptyMsg = document.createElement("p");
+            emptyMsg.className = "section-subtitle";
+            emptyMsg.textContent = "No hay usuarios para mostrar.";
+            wrapper.appendChild(emptyMsg);
+            return;
+          }
+
+          const table = document.createElement("table");
+          const thead = document.createElement("thead");
+          const tbody = document.createElement("tbody");
+
+          // Encabezados
+          const trHead = document.createElement("tr");
+          ["ID", "Nombre", "Documento", "Rol", "Acciones"].forEach((col) => {
+            const th = document.createElement("th");
+            th.textContent = col;
+            trHead.appendChild(th);
+          });
+          thead.appendChild(trHead);
+
+          // Filas
+          usuarios.forEach((usuario) => {
+            const tr = document.createElement("tr");
+
+            // ID
+            const tdId = document.createElement("td");
+            tdId.textContent = usuario.id;
+            tr.appendChild(tdId);
+
+            // Nombre
+            const tdNombre = document.createElement("td");
+            tdNombre.textContent = usuario.nombre || "";
+            tr.appendChild(tdNombre);
+
+            // Documento
+            const tdDocumento = document.createElement("td");
+            tdDocumento.textContent = usuario.documento || "";
+            tr.appendChild(tdDocumento);
+
+            // Rol
+            const tdRol = document.createElement("td");
+            tdRol.textContent = usuario.role || "";
+            tr.appendChild(tdRol);
+
+            // Acciones
+            const tdAcciones = document.createElement("td");
+            const btnCambiarRol = document.createElement("button");
+            btnCambiarRol.className = "btn btn-outline btn-sm";
+            btnCambiarRol.textContent = "Cambiar Rol";
+            btnCambiarRol.addEventListener("click", () => {
+              document.getElementById("usuarioIdRol").value = usuario.id;
+              document.getElementById("usuarioNombreRol").value = usuario.nombre || "";
+              document.getElementById("usuarioRolActual").value = usuario.role || "";
+              document.getElementById("nuevoRol").value = "";
+              usuariosRolForm.style.display = "block";
+              usuariosRolForm.scrollIntoView({ behavior: "smooth" });
+            });
+            tdAcciones.appendChild(btnCambiarRol);
+            tr.appendChild(tdAcciones);
+
+            tbody.appendChild(tr);
+          });
+
+          table.appendChild(thead);
+          table.appendChild(tbody);
+          wrapper.appendChild(table);
+          renderAlert("Usuarios cargados correctamente.", "success");
+        } catch (err) {
+          renderAlert("Error al listar usuarios: " + err.message, "error");
+        }
+      });
+    }
+
+    if (cambiarRolForm) {
+      cambiarRolForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const usuarioId = document.getElementById("usuarioIdRol").value;
+        const nuevoRol = document.getElementById("nuevoRol").value;
+
+        if (!usuarioId || !nuevoRol) {
+          renderAlert("Completa todos los campos.", "error");
+          return;
+        }
+
+        try {
+          await apiFetch(`/api/usuarios/${usuarioId}/rol`, {
+            method: "PATCH",
+            body: JSON.stringify({ nuevoRol: nuevoRol }),
+          });
+          renderAlert("Rol cambiado correctamente. Recarga la lista de usuarios para ver los cambios.", "success");
+          cambiarRolForm.reset();
+          usuariosRolForm.style.display = "none";
+        } catch (err) {
+          renderAlert("Error al cambiar rol: " + err.message, "error");
+        }
+      });
+    }
+
+    if (btnCancelarCambioRol) {
+      btnCancelarCambioRol.addEventListener("click", () => {
+        cambiarRolForm.reset();
+        usuariosRolForm.style.display = "none";
+      });
+    }
+
+    // Estado inicial del panel - asegurar que solo la primera sección esté visible
+    // Primero ocultar todas las secciones
+    Object.values(dashboardSubtabs).forEach((section) => {
+      if (section) {
+        section.hidden = true;
+        section.style.display = 'none';
+      }
+    });
+    
+    // Luego mostrar solo la sección de bodegas (primera)
+    const initialSection = dashboardSubtabs.bodegas;
+    if (initialSection) {
+      initialSection.hidden = false;
+      initialSection.style.display = 'block';
+    }
+    
+    // Activar el botón correspondiente
+    const initialButton = document.querySelector('[data-subtab="bodegas"]');
+    if (initialButton) {
+      initialButton.classList.add('tab-btn--active');
+      initialButton.setAttribute("aria-selected", "true");
+    }
+    
+    // Llamar a la función para asegurar consistencia
     showDashboardSubtab("bodegas");
   });
   
@@ -448,33 +632,25 @@ document.addEventListener("DOMContentLoaded", () => {
     // Si es usuario normal con permisos SOLO de movimientos
     if (isMovimientoOnly) {
       // 1. Ocultar tabs de otras secciones
-      const tabButtons = document.querySelectorAll(".tab-btn[data-target]");
+      const tabButtons = document.querySelectorAll(".tab-btn[data-subtab]");
       tabButtons.forEach((btn) => {
-        const target = btn.dataset.target; // ej: "subtab-bodegas"
-        if (target !== "subtab-movimientos") {
+        const target = btn.getAttribute("data-subtab"); // ej: "movimientos"
+        if (target !== "movimientos") {
           btn.style.display = "none";
-          const section = document.getElementById(target);
-          if (section) {
-            section.hidden = true;
-          }
-        } else {
-          // Aseguramos que Movimientos esté visible y activo
-          btn.classList.add("tab-btn--active");
-          const section = document.getElementById(target);
-          if (section) {
-            section.hidden = false;
-          }
         }
       });
-  
+
       // 2. Ocultar elementos marcados como solo para admin (si ya los tenías)
       const adminOnlyEls = document.querySelectorAll("[data-admin-only]");
       adminOnlyEls.forEach((el) => {
         el.style.display = "none";
         el.setAttribute("aria-hidden", "true");
       });
-  
-      // 3. Mensaje informativo
+
+      // 3. Mostrar solo la sección de movimientos usando el sistema de navegación
+      showDashboardSubtab("movimientos");
+
+      // 4. Mensaje informativo
       renderAlert(
         "Estás logueado como usuario con permisos SOLO sobre Movimientos. Las demás secciones están restringidas.",
         "info"

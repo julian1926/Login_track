@@ -1,5 +1,7 @@
 package com.campus.proyecto_springboot.controller;
 
+import com.campus.proyecto_springboot.dto.CambiarRolRequest;
+import com.campus.proyecto_springboot.exception.ResourceNotFoundException;
 import com.campus.proyecto_springboot.model.Usuario;
 import com.campus.proyecto_springboot.service.Usuario.UsuarioServiceImpl;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -75,5 +77,25 @@ public class UsuarioController {
         }
         usuarioService.deleteById(id);
         return ResponseEntity.noContent().build();
+    }
+
+    // Cambiar rol de usuario (solo ADMIN puede hacer esto)
+    @PatchMapping("/{id}/rol")
+    public ResponseEntity<Usuario> cambiarRol(
+            @PathVariable Long id,
+            @RequestBody CambiarRolRequest request) {
+        Usuario existing = usuarioService.findById(id);
+        
+        if (existing == null) {
+            throw new ResourceNotFoundException("Usuario no encontrado con id: " + id);
+        }
+        
+        if (request.getNuevoRol() == null) {
+            throw new IllegalArgumentException("El nuevo rol es obligatorio");
+        }
+        
+        existing.setRole(request.getNuevoRol());
+        Usuario updated = usuarioService.save(existing);
+        return ResponseEntity.ok(updated);
     }
 }

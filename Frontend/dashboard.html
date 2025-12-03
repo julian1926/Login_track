@@ -89,6 +89,9 @@
           <button class="tab-btn btn-sm" type="button" data-subtab="auditorias">
             🕵️ Auditorías
           </button>
+          <button class="tab-btn btn-sm" type="button" data-subtab="usuarios" data-admin-only>
+            👥 Usuarios
+          </button>
           <button class="tab-btn btn-sm" type="button" data-subtab="reportes">
             📊 Reportes
           </button>
@@ -96,7 +99,7 @@
 
         <div class="content-body">
           <!-- BODEGAS -->
-          <section id="subtab-bodegas" class="subsection">
+          <section id="subtab-bodegas" class="subsection" style="display: block;">
             <h2 class="section-title">Bodegas</h2>
             <p class="section-subtitle">Crear y listar bodegas.</p>
 
@@ -138,7 +141,7 @@
           </section>
 
           <!-- PRODUCTOS -->
-          <section id="subtab-productos" class="subsection" hidden>
+          <section id="subtab-productos" class="subsection" hidden style="display: none;">
             <h2 class="section-title">Productos</h2>
             <p class="section-subtitle">Crear productos, listarlos y ver stock bajo.</p>
 
@@ -181,7 +184,7 @@
           </section>
 
           <!-- MOVIMIENTOS -->
-          <section id="subtab-movimientos" class="subsection" hidden>
+          <section id="subtab-movimientos" class="subsection" hidden style="display: none;">
             <h2 class="section-title">Movimientos de inventario</h2>
             <p class="section-subtitle">
               Registrar movimientos (entrada/salida/transferencia) y filtrar por fechas.
@@ -275,7 +278,7 @@
           
 
           <!-- AUDITORÍAS -->
-          <section id="subtab-auditorias" class="subsection" hidden>
+          <section id="subtab-auditorias" class="subsection" hidden style="display: none;">
             <h2 class="section-title">Auditorías</h2>
             <p class="section-subtitle">Consultar auditorías por usuario, por tipo o todas.</p>
 
@@ -310,8 +313,63 @@
             <div class="table-wrapper" id="auditoriasTableWrapper" aria-label="Listado de auditorías"></div>
           </section>
 
+          <!-- USUARIOS -->
+          <section id="subtab-usuarios" class="subsection" hidden style="display: none;" data-admin-only>
+            <h2 class="section-title">Gestión de Usuarios</h2>
+            <p class="section-subtitle">
+              Lista todos los usuarios y gestiona sus roles. Solo los administradores pueden cambiar roles de usuarios.
+            </p>
+
+            <div class="btn-row">
+              <button type="button" id="btnListUsuarios" class="btn btn-primary btn-sm">
+                <span class="icon">📋</span>
+                <span>Listar usuarios</span>
+              </button>
+            </div>
+
+            <div class="table-wrapper" id="usuariosTableWrapper" aria-label="Listado de usuarios"></div>
+
+            <div id="usuariosRolForm" style="display: none;" class="mt-2">
+              <h3 class="section-title">Cambiar Rol de Usuario</h3>
+              <form id="cambiarRolForm">
+                <div class="form-grid">
+                  <div class="form-group">
+                    <label for="usuarioIdRol">ID de Usuario</label>
+                    <input id="usuarioIdRol" type="number" readonly />
+                  </div>
+                  <div class="form-group">
+                    <label for="usuarioNombreRol">Nombre</label>
+                    <input id="usuarioNombreRol" type="text" readonly />
+                  </div>
+                  <div class="form-group">
+                    <label for="usuarioRolActual">Rol Actual</label>
+                    <input id="usuarioRolActual" type="text" readonly />
+                  </div>
+                  <div class="form-group">
+                    <label for="nuevoRol">Nuevo Rol</label>
+                    <select id="nuevoRol" required>
+                      <option value="">Selecciona...</option>
+                      <option value="USER">USER (Empleado)</option>
+                      <option value="ADMIN">ADMIN (Administrador)</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="btn-row">
+                  <button type="submit" class="btn btn-primary btn-sm">
+                    <span class="icon">✅</span>
+                    <span>Cambiar Rol</span>
+                  </button>
+                  <button type="button" id="btnCancelarCambioRol" class="btn btn-outline btn-sm">
+                    <span class="icon">❌</span>
+                    <span>Cancelar</span>
+                  </button>
+                </div>
+              </form>
+            </div>
+          </section>
+
           <!-- REPORTES -->
-          <section id="subtab-reportes" class="subsection" hidden>
+          <section id="subtab-reportes" class="subsection" hidden style="display: none;">
             <h2 class="section-title">Reporte general</h2>
             <p class="section-subtitle">
               Consulta el resumen de stock por bodega y productos más movidos.

@@ -124,7 +124,8 @@
                    aria-labelledby="tab-register">
             <h2 class="section-title">Registro de usuario</h2>
             <p class="section-subtitle">
-              Crea un usuario en la API. Ajusta los campos si tu backend usa otros nombres.
+              Crea un usuario en la API. Todos los nuevos usuarios se registrarán como usuarios normales (USER).
+              Solo un administrador puede otorgar permisos de administrador.
             </p>
 
             <form id="registerForm" aria-label="Formulario de registro">
@@ -145,13 +146,6 @@
                   <label for="regPassword">Contraseña</label>
                   <input id="regPassword" name="password" type="password" required placeholder="Mínimo 6 caracteres" />
                 </div>
-                <div class="form-group">
-                  <label for="regRole">Rol</label>
-                  <select id="regRole" name="role">
-                    <option value="USER">Empleado</option>
-                    <option value="ADMIN">Admin</option>
-                  </select>
-                </div>
               </div>
 
               <div class="btn-row">
@@ -161,9 +155,6 @@
                 </button>
               </div>
 
-              <p class="section-subtitle">
-                Nota: adapta el JSON de envío a tu entidad <code>Usuario</code> en el backend si es necesario.
-              </p>
             </form>
           </section>
         </div>

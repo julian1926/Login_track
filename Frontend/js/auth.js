@@ -85,19 +85,18 @@ document.addEventListener("DOMContentLoaded", () => {
         const apellido = document.getElementById("regApellido").value.trim();
         const documento = document.getElementById("regDocumento").value.trim();
         const password = document.getElementById("regPassword").value.trim();
-        const role = document.getElementById("regRole").value;
-  
+
         if (!nombre || !apellido || !documento || !password) {
           renderAlert("Todos los campos son obligatorios.", "error");
           return;
         }
-  
+
+        // Solo enviamos nombre (combinando nombre y apellido)
+        // El backend asignará automáticamente el rol USER
         const payload = {
-          nombre,
-          apellido,
+          nombre: `${nombre} ${apellido}`.trim(),
           documento,
           password,
-          role,
         };
   
         try {
