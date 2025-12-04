@@ -22,8 +22,7 @@ document.addEventListener("DOMContentLoaded", () => {
       tabRegister.classList.toggle("tab-btn--active", !isLogin);
       tabRegister.setAttribute("aria-selected", String(!isLogin));
   
-      // Limpiar alertas (ya no necesario con SweetAlert2, pero mantenemos para compatibilidad)
-      if (alertArea) alertArea.innerHTML = "";
+      renderAlert(""); // limpiar alertas
     }
   
     // Tabs de la parte superior
@@ -48,7 +47,7 @@ document.addEventListener("DOMContentLoaded", () => {
         const password = document.getElementById("loginPassword").value.trim();
   
         if (!documento || !password) {
-          showAlert("Por favor, completa documento y contraseña.", "error");
+          renderAlert("Por favor, completa documento y contraseña.", "error");
           return;
         }
   
@@ -67,12 +66,12 @@ document.addEventListener("DOMContentLoaded", () => {
           }
   
           setToken(jwt, documento);
-          showAlert("Login exitoso. Redirigiendo al panel...", "success");
+          renderAlert("Login exitoso. Redirigiendo al panel...", "success");
           setTimeout(() => {
             window.location.href = "dashboard.html";
           }, 600);
         } catch (err) {
-          showAlert("Error al iniciar sesión: " + err.message, "error");
+          renderAlert("Error al iniciar sesión: " + err.message, "error");
         }
       });
     }
@@ -88,19 +87,7 @@ document.addEventListener("DOMContentLoaded", () => {
         const password = document.getElementById("regPassword").value.trim();
 
         if (!nombre || !apellido || !documento || !password) {
-          showAlert("Todos los campos son obligatorios.", "error");
-          return;
-        }
-
-        // Validar que el documento solo contenga números
-        if (!/^\d+$/.test(documento)) {
-          showAlert("El documento solo debe contener números.", "error");
-          return;
-        }
-
-        // Validar que la contraseña tenga mínimo 6 caracteres
-        if (password.length < 6) {
-          showAlert("La contraseña debe tener mínimo 6 caracteres.", "error");
+          renderAlert("Todos los campos son obligatorios.", "error");
           return;
         }
 
@@ -117,20 +104,20 @@ document.addEventListener("DOMContentLoaded", () => {
             method: "POST",
             body: JSON.stringify(payload),
           });
-          showAlert(
+          renderAlert(
             "Usuario registrado correctamente. Ahora podés iniciar sesión.",
             "success"
           );
           showSection("login");
         } catch (err) {
-          showAlert("Error al registrar usuario: " + err.message, "error");
+          renderAlert("Error al registrar usuario: " + err.message, "error");
         }
       });
     }
   
     // Si viene con ?auth=required, mostrar mensaje
     if (window.location.search.includes("auth=required")) {
-      showAlert("Necesitás iniciar sesión para acceder al panel.", "error");
+      renderAlert("Necesitás iniciar sesión para acceder al panel.", "error");
     }
   
     // Estado inicial

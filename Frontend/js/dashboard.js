@@ -295,17 +295,176 @@ document.addEventListener("DOMContentLoaded", () => {
       });
     });
   
+    // Función para renderizar tabla de bodegas con botón de cambiar encargado
+    async function renderBodegasTable(bodegas) {
+      const wrapper = document.getElementById("bodegasTableWrapper");
+      if (!wrapper) return;
+
+      wrapper.innerHTML = "";
+
+      if (!Array.isArray(bodegas) || bodegas.length === 0) {
+        const emptyMsg = document.createElement("p");
+        emptyMsg.className = "section-subtitle";
+        emptyMsg.textContent = "No hay bodegas para mostrar.";
+        wrapper.appendChild(emptyMsg);
+        return;
+      }
+
+      // Verificar si el usuario es ADMIN
+      const currentUser = getCurrentUser();
+      const isAdmin = currentUser && (currentUser.role === "ADMIN" || 
+        (currentUser.permissions && (currentUser.permissions.includes("READ_USERS") || 
+         currentUser.permissions.includes("CREATE_USERS"))));
+
+      const table = document.createElement("table");
+      const thead = document.createElement("thead");
+      const tbody = document.createElement("tbody");
+
+      // Encabezados
+      const trHead = document.createElement("tr");
+      const headers = ["ID", "Nombre", "Ubicación", "Capacidad", "Encargado"];
+      if (isAdmin) {
+        headers.push("Acción");
+      }
+      
+      headers.forEach((header) => {
+        const th = document.createElement("th");
+        th.textContent = header;
+        trHead.appendChild(th);
+      });
+      thead.appendChild(trHead);
+
+      // Filas
+      for (const bodega of bodegas) {
+        const tr = document.createElement("tr");
+
+        // ID
+        const tdId = document.createElement("td");
+        tdId.textContent = bodega.id || "";
+        tr.appendChild(tdId);
+
+        // Nombre
+        const tdNombre = document.createElement("td");
+        tdNombre.textContent = bodega.nombre || "";
+        tr.appendChild(tdNombre);
+
+        // Ubicación
+        const tdUbicacion = document.createElement("td");
+        tdUbicacion.textContent = bodega.ubicacion || "";
+        tr.appendChild(tdUbicacion);
+
+        // Capacidad
+        const tdCapacidad = document.createElement("td");
+        tdCapacidad.textContent = bodega.capacidad || "";
+        tr.appendChild(tdCapacidad);
+
+        // Encargado
+        const tdEncargado = document.createElement("td");
+        if (bodega.encargado) {
+          tdEncargado.textContent = bodega.encargado.nombre || bodega.encargado.documento || "Sin nombre";
+        } else {
+          tdEncargado.textContent = "Sin encargado";
+        }
+        tr.appendChild(tdEncargado);
+
+        // Botón de acción (solo para ADMIN)
+        if (isAdmin) {
+          const tdAccion = document.createElement("td");
+          const btnCambiar = document.createElement("button");
+          btnCambiar.className = "btn btn-sm btn-outline";
+          btnCambiar.innerHTML = '<span class="icon">👤</span><span>Cambiar encargado</span>';
+          btnCambiar.addEventListener("click", () => cambiarEncargadoBodega(bodega));
+          tdAccion.appendChild(btnCambiar);
+          tr.appendChild(tdAccion);
+        }
+
+        tbody.appendChild(tr);
+      }
+
+      table.appendChild(thead);
+      table.appendChild(tbody);
+      wrapper.appendChild(table);
+    }
+
+    // Función para cambiar el encargado de una bodega
+    async function cambiarEncargadoBodega(bodega) {
+      try {
+        // Cargar lista de usuarios
+        const usuarios = await apiFetch("/api/usuarios");
+        
+        if (!usuarios || usuarios.length === 0) {
+          showAlert("No hay usuarios disponibles para asignar como encargado.", "error");
+          return;
+        }
+
+        // Crear opciones para el select
+        const opciones = usuarios.map(usuario => ({
+          value: usuario.id,
+          text: `${usuario.nombre} (${usuario.documento})`
+        }));
+
+        // Mostrar modal con SweetAlert2
+        const { value: nuevoEncargadoId } = await Swal.fire({
+          title: `Cambiar encargado de "${bodega.nombre}"`,
+          html: `
+            <p style="text-align: left; margin-bottom: 1rem;">Encargado actual: <strong>${
+              bodega.encargado ? (bodega.encargado.nombre || bodega.encargado.documento) : "Sin encargado"
+            }</strong></p>
+            <label for="swal-select-encargado" style="display: block; text-align: left; margin-bottom: 0.5rem; font-weight: bold;">Nuevo encargado:</label>
+            <select id="swal-select-encargado" class="swal2-input" style="width: 100%; padding: 0.5rem;">
+              <option value="">Sin encargado (eliminar asignación)</option>
+              ${opciones.map(op => `<option value="${op.value}">${op.text}</option>`).join('')}
+            </select>
+          `,
+          showCancelButton: true,
+          confirmButtonText: "Cambiar encargado",
+          cancelButtonText: "Cancelar",
+          confirmButtonColor: "#3085d6",
+          cancelButtonColor: "#d33",
+          preConfirm: () => {
+            const select = document.getElementById("swal-select-encargado");
+            return select ? select.value : null;
+          },
+          didOpen: () => {
+            const select = document.getElementById("swal-select-encargado");
+            if (select && bodega.encargado && bodega.encargado.id) {
+              select.value = bodega.encargado.id;
+            }
+          }
+        });
+
+        if (nuevoEncargadoId === undefined || nuevoEncargadoId === null) {
+          return; // Usuario canceló
+        }
+
+        // Preparar datos para actualizar
+        const datosActualizados = {
+          nombre: bodega.nombre,
+          ubicacion: bodega.ubicacion,
+          capacidad: bodega.capacidad,
+          encargado: (nuevoEncargadoId && nuevoEncargadoId.trim() !== "") ? { id: Number(nuevoEncargadoId) } : null
+        };
+
+        // Realizar la actualización
+        await apiFetch(`/bodegas/${bodega.id}`, {
+          method: "PUT",
+          body: JSON.stringify(datosActualizados)
+        });
+
+        showAlert("Encargado actualizado correctamente.", "success");
+        
+        // Recargar la tabla de bodegas
+        await cargarDatosBodegas();
+      } catch (err) {
+        showAlert("Error al cambiar encargado: " + err.message, "error");
+      }
+    }
+
     // Función para cargar datos de bodegas
     async function cargarDatosBodegas() {
       try {
         const bodegas = await apiFetch("/bodegas");
-        renderTable("bodegasTableWrapper", bodegas, [
-          "id",
-          "nombre",
-          "ubicacion",
-          "capacidad",
-          "encargado"
-        ]);
+        await renderBodegasTable(bodegas);
         showAlert("Bodegas cargadas correctamente.", "success");
       } catch (err) {
         showAlert("Error al cargar bodegas: " + err.message, "error");
@@ -1288,10 +1447,6 @@ document.addEventListener("DOMContentLoaded", () => {
           });
           thead.appendChild(trHead);
 
-          // Obtener el usuario actual logueado
-          const currentUser = getCurrentUser();
-          const currentUserDocumento = currentUser ? (currentUser.documento || null) : null;
-
           // Filas
           usuarios.forEach((usuario) => {
             const tr = document.createElement("tr");
@@ -1318,38 +1473,18 @@ document.addEventListener("DOMContentLoaded", () => {
 
             // Acciones
             const tdAcciones = document.createElement("td");
-            
-            // Verificar si es el usuario root o el usuario logueado
-            const esUsuarioRoot = usuario.documento === "root";
-            const esUsuarioLogueado = currentUserDocumento && usuario.documento === currentUserDocumento;
-            const puedeCambiarRol = !esUsuarioRoot && !esUsuarioLogueado;
-
-            if (puedeCambiarRol) {
-              const btnCambiarRol = document.createElement("button");
-              btnCambiarRol.className = "btn btn-outline btn-sm";
-              btnCambiarRol.textContent = "Cambiar Rol";
-              btnCambiarRol.addEventListener("click", () => {
-                document.getElementById("usuarioIdRol").value = usuario.id;
-                document.getElementById("usuarioNombreRol").value = usuario.nombre || "";
-                document.getElementById("usuarioRolActual").value = usuario.role || "";
-                document.getElementById("nuevoRol").value = "";
-                usuariosRolForm.style.display = "block";
-                usuariosRolForm.scrollIntoView({ behavior: "smooth" });
-              });
-              tdAcciones.appendChild(btnCambiarRol);
-            } else {
-              // Mostrar mensaje de por qué no se puede cambiar
-              const span = document.createElement("span");
-              span.style.color = "#666";
-              span.style.fontSize = "0.85rem";
-              span.style.fontStyle = "italic";
-              if (esUsuarioRoot) {
-                span.textContent = "Usuario root protegido";
-              } else if (esUsuarioLogueado) {
-                span.textContent = "No puedes cambiar tu propio rol";
-              }
-              tdAcciones.appendChild(span);
-            }
+            const btnCambiarRol = document.createElement("button");
+            btnCambiarRol.className = "btn btn-outline btn-sm";
+            btnCambiarRol.textContent = "Cambiar Rol";
+            btnCambiarRol.addEventListener("click", () => {
+              document.getElementById("usuarioIdRol").value = usuario.id;
+              document.getElementById("usuarioNombreRol").value = usuario.nombre || "";
+              document.getElementById("usuarioRolActual").value = usuario.role || "";
+              document.getElementById("nuevoRol").value = "";
+              usuariosRolForm.style.display = "block";
+              usuariosRolForm.scrollIntoView({ behavior: "smooth" });
+            });
+            tdAcciones.appendChild(btnCambiarRol);
             tr.appendChild(tdAcciones);
 
             tbody.appendChild(tr);
