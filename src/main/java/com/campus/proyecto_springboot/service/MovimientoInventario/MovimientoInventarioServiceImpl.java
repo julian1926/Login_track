@@ -8,6 +8,7 @@ import com.campus.proyecto_springboot.repository.ProductoRepository;
 import com.campus.proyecto_springboot.repository.UsuarioRepository;
 import com.campus.proyecto_springboot.security.CurrentUserService;
 import com.campus.proyecto_springboot.service.Auditoria.AuditoriaContextService;
+import com.campus.proyecto_springboot.service.StockBodega.StockBodegaService;
 import jakarta.transaction.Transactional;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.core.Authentication;
@@ -34,6 +35,9 @@ public class MovimientoInventarioServiceImpl implements MovimientoInventarioServ
 
     @Autowired
     private AuditoriaContextService auditoriaContextService;
+
+    @Autowired
+    private StockBodegaService stockBodegaService;
 
     @Override
     public List<MovimientoInventario> findAll() {
@@ -110,7 +114,7 @@ public class MovimientoInventarioServiceImpl implements MovimientoInventarioServ
             throw new InvalidInputException("El movimiento debe tener al menos un producto en los detalles.");
         }
 
-        // Procesar cada detalle: actualizar stock y setear la relación inversa
+        // Procesar cada detalle: actualizar stock por bodega y setear la relación inversa
         for (DetalleMovimiento detalle : movimientoInventario.getDetalles()) {
 
             if (detalle.getProducto() == null || detalle.getProducto().getId() == null) {
@@ -126,28 +130,93 @@ public class MovimientoInventarioServiceImpl implements MovimientoInventarioServ
                 throw new InvalidInputException("La cantidad debe ser mayor a cero.");
             }
 
-            // Actualizar stock según el tipo
+            Long productoId = producto.getId();
+            Long bodegaOrigenId = movimientoInventario.getBodegaOrigen() != null 
+                    ? movimientoInventario.getBodegaOrigen().getId() : null;
+            Long bodegaDestinoId = movimientoInventario.getBodegaDestino() != null 
+                    ? movimientoInventario.getBodegaDestino().getId() : null;
+
+            // Actualizar stock por bodega según el tipo de movimiento
             switch (tipo) {
                 case ENTRADA -> {
-                    // ENTRADA: aumenta el stock global
-                    producto.setStock(producto.getStock() + cantidad);
+                    // ENTRADA: aumenta el stock en la bodega destino
+                    if (bodegaDestinoId == null) {
+                        throw new InvalidInputException("La bodega destino es obligatoria para movimientos de ENTRADA.");
+                    }
+                    
+                    // Validar capacidad de la bodega destino
+                    if (!stockBodegaService.validarCapacidadBodega(bodegaDestinoId, cantidad)) {
+                        Integer stockActual = stockBodegaService.calcularStockTotalBodega(bodegaDestinoId);
+                        throw new InvalidInputException(
+                                String.format("La bodega destino no tiene capacidad suficiente. Capacidad: %d, Stock actual: %d, Intento agregar: %d",
+                                        movimientoInventario.getBodegaDestino().getCapacidad() != null 
+                                                ? movimientoInventario.getBodegaDestino().getCapacidad() : 0,
+                                        stockActual, cantidad));
+                    }
+                    
+                    // Incrementar stock en bodega destino
+                    stockBodegaService.incrementarStock(productoId, bodegaDestinoId, cantidad);
+                    
+                    // Actualizar stock total del producto (sumar)
+                    actualizarStockTotalProducto(producto);
                 }
                 case SALIDA -> {
-                    // SALIDA: disminuye stock, validando que haya suficiente
-                    if (producto.getStock() < cantidad) {
-                        throw new InvalidInputException("Stock insuficiente para el producto con id: " + producto.getId());
+                    // SALIDA: disminuye el stock en la bodega origen
+                    if (bodegaOrigenId == null) {
+                        throw new InvalidInputException("La bodega origen es obligatoria para movimientos de SALIDA.");
                     }
-                    producto.setStock(producto.getStock() - cantidad);
+                    
+                    // Validar que haya stock suficiente en la bodega origen
+                    if (!stockBodegaService.validarStockDisponible(productoId, bodegaOrigenId, cantidad)) {
+                        Integer stockDisponible = stockBodegaService.obtenerStock(productoId, bodegaOrigenId)
+                                .map(StockBodega::getCantidad)
+                                .orElse(0);
+                        throw new InvalidInputException(
+                                String.format("Stock insuficiente en la bodega origen. Disponible: %d, Requerido: %d",
+                                        stockDisponible, cantidad));
+                    }
+                    
+                    // Decrementar stock en bodega origen
+                    stockBodegaService.decrementarStock(productoId, bodegaOrigenId, cantidad);
+                    
+                    // Actualizar stock total del producto (restar)
+                    actualizarStockTotalProducto(producto);
                 }
                 case TRANSFERENCIA -> {
-                    // TRANSFERENCIA:
-                    // Como no tenemos stock por bodega, no modificamos el stock global.
-                    // Solo registramos el movimiento entre bodegas.
+                    // TRANSFERENCIA: disminuye stock en origen y aumenta en destino
+                    if (bodegaOrigenId == null || bodegaDestinoId == null) {
+                        throw new InvalidInputException("La bodega origen y destino son obligatorias para TRANSFERENCIA.");
+                    }
+                    
+                    // Validar que haya stock suficiente en la bodega origen
+                    if (!stockBodegaService.validarStockDisponible(productoId, bodegaOrigenId, cantidad)) {
+                        Integer stockDisponible = stockBodegaService.obtenerStock(productoId, bodegaOrigenId)
+                                .map(StockBodega::getCantidad)
+                                .orElse(0);
+                        throw new InvalidInputException(
+                                String.format("Stock insuficiente en la bodega origen para transferencia. Disponible: %d, Requerido: %d",
+                                        stockDisponible, cantidad));
+                    }
+                    
+                    // Validar capacidad de la bodega destino
+                    if (!stockBodegaService.validarCapacidadBodega(bodegaDestinoId, cantidad)) {
+                        Integer stockActual = stockBodegaService.calcularStockTotalBodega(bodegaDestinoId);
+                        throw new InvalidInputException(
+                                String.format("La bodega destino no tiene capacidad suficiente para la transferencia. Capacidad: %d, Stock actual: %d, Intento agregar: %d",
+                                        movimientoInventario.getBodegaDestino().getCapacidad() != null 
+                                                ? movimientoInventario.getBodegaDestino().getCapacidad() : 0,
+                                        stockActual, cantidad));
+                    }
+                    
+                    // Decrementar en origen y incrementar en destino
+                    stockBodegaService.decrementarStock(productoId, bodegaOrigenId, cantidad);
+                    stockBodegaService.incrementarStock(productoId, bodegaDestinoId, cantidad);
+                    
+                    // En TRANSFERENCIA el stock total del producto no cambia (solo se mueve entre bodegas)
+                    // Pero actualizamos el valor para mantener consistencia
+                    actualizarStockTotalProducto(producto);
                 }
             }
-
-            // Guardar el producto con el nuevo stock
-            productoRepository.save(producto);
 
             // Setear la relación inversa para que se guarde el detalle junto al movimiento
             detalle.setMovimiento(movimientoInventario);
@@ -181,5 +250,23 @@ public class MovimientoInventarioServiceImpl implements MovimientoInventarioServ
         }
         String documento = auth.getName(); // en tu JwtFilter usas documento como "username"
         return usuarioRepository.findByDocumento(documento);
+    }
+
+    /**
+     * Actualiza el stock total del producto sumando el stock de todas las bodegas.
+     * Este método recalcula el stock total basándose en el stock real en todas las bodegas.
+     */
+    private void actualizarStockTotalProducto(Producto producto) {
+        // Obtener el stock del producto en todas las bodegas
+        List<StockBodega> stockList = stockBodegaService.obtenerStockPorProducto(producto.getId());
+        
+        // Calcular el stock total sumando todas las bodegas
+        Integer stockTotal = stockList.stream()
+                .mapToInt(StockBodega::getCantidad)
+                .sum();
+        
+        // Actualizar el campo stock del producto
+        producto.setStock(stockTotal);
+        productoRepository.save(producto);
     }
 }

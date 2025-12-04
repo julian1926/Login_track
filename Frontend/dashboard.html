@@ -5,6 +5,8 @@
   <title>LogiTrack - Panel</title>
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <link rel="stylesheet" href="css/styles.css" />
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
 </head>
 <body>
 <div class="app-shell">
@@ -22,6 +24,11 @@
         <a class="nav-btn nav-btn--ghost" href="index.html">
           <span class="icon">👤</span>
           <span>Cambiar usuario</span>
+        </a>
+        
+        <a class="nav-btn nav-btn--ghost" href="http://localhost:8080/swagger-ui.html" target="_blank">
+          <span class="icon">📚</span>
+          <span>Swagger API</span>
         </a>
 
         <span id="userChip" class="user-chip" hidden>
@@ -101,9 +108,16 @@
           <!-- BODEGAS -->
           <section id="subtab-bodegas" class="subsection" style="display: block;">
             <h2 class="section-title">Bodegas</h2>
-            <p class="section-subtitle">Crear y listar bodegas.</p>
+            <p class="section-subtitle" id="bodegasSubtitle">Crear y listar bodegas.</p>
 
-            <form id="bodegaForm">
+            <div class="btn-row" style="margin-bottom: 1rem;">
+              <button type="button" id="btnCargarBodegas" class="btn btn-primary btn-sm">
+                <span class="icon">🔄</span>
+                <span>Cargar bodegas</span>
+              </button>
+            </div>
+
+            <form id="bodegaForm" data-admin-only>
               <div class="form-grid">
                 <div class="form-group">
                   <label for="bodNombre">Nombre</label>
@@ -118,11 +132,10 @@
                   <input id="bodCapacidad" type="number" min="0" required placeholder="Capacidad en unidades" />
                 </div>
                 <div class="form-group">
-                  <label for="bodEncargadoId">Encargado (ID de usuario)</label>
-                  <input id="bodEncargadoId"
-                         type="number"
-                         min="1"
-                         placeholder="Ej: 1" />
+                  <label for="bodEncargadoId">Encargado</label>
+                  <select id="bodEncargadoId">
+                    <option value="">Selecciona un encargado (opcional)</option>
+                  </select>
                 </div>
               </div>
               <div class="btn-row">
@@ -143,9 +156,16 @@
           <!-- PRODUCTOS -->
           <section id="subtab-productos" class="subsection" hidden style="display: none;">
             <h2 class="section-title">Productos</h2>
-            <p class="section-subtitle">Crear productos, listarlos y ver stock bajo.</p>
+            <p class="section-subtitle" id="productosSubtitle">Crear productos, listarlos y ver stock bajo.</p>
 
-            <form id="productoForm">
+            <div class="btn-row" style="margin-bottom: 1rem;">
+              <button type="button" id="btnCargarProductos" class="btn btn-primary btn-sm">
+                <span class="icon">🔄</span>
+                <span>Cargar productos</span>
+              </button>
+            </div>
+
+            <form id="productoForm" data-admin-only>
               <div class="form-grid">
                 <div class="form-group">
                   <label for="prodNombre">Nombre</label>
@@ -154,6 +174,12 @@
                 <div class="form-group">
                   <label for="prodCategoria">Categoría</label>
                   <input id="prodCategoria" type="text" required placeholder="Categoría" />
+                </div>
+                <div class="form-group">
+                  <label for="prodBodegaId">Bodega</label>
+                  <select id="prodBodegaId" required>
+                    <option value="">Selecciona una bodega</option>
+                  </select>
                 </div>
                 <div class="form-group">
                   <label for="prodStock">Stock inicial</label>
@@ -173,14 +199,19 @@
                   <span class="icon">📋</span>
                   <span>Listar productos</span>
                 </button>
-                <button type="button" id="btnStockBajo" class="btn btn-outline btn-sm">
-                  <span class="icon">⚠️</span>
-                  <span>Stock bajo (&lt; 10)</span>
-                </button>
               </div>
             </form>
 
             <div class="table-wrapper" id="productosTableWrapper" aria-label="Listado de productos"></div>
+            
+            <!-- Apartado de productos con stock bajo -->
+            <div style="margin-top: 2rem;">
+              <h3 class="section-title" style="font-size: 1.2rem; margin-bottom: 1rem;">
+                <span class="icon">⚠️</span>
+                Productos con Stock Bajo (&lt; 10)
+              </h3>
+              <div class="table-wrapper" id="productosStockBajoWrapper" aria-label="Productos con stock bajo"></div>
+            </div>
           </section>
 
           <!-- MOVIMIENTOS -->
@@ -190,6 +221,11 @@
               Registrar movimientos (entrada/salida/transferencia) y filtrar por fechas.
               Los datos se envían como JSON al backend, pero acá lo cargás con un formulario.
             </p>
+            
+            <!-- Información del usuario actual -->
+            <div id="usuarioActualInfo" class="alert alert-info" style="margin-bottom: 1rem;">
+              <strong>Usuario actual:</strong> <span id="usuarioActualNombre">Cargando...</span>
+            </div>
           
             <!-- FORM MOVIMIENTO -->
             <form id="movimientoForm">
@@ -204,24 +240,27 @@
                   </select>
                 </div>
           
-                <div class="form-group">
-                  <label for="movBodegaOrigen">Bodega origen (ID)</label>
-                  <input id="movBodegaOrigen" type="number" min="1"
-                         placeholder="Solo SALIDA / TRANSFERENCIA" />
+                <div class="form-group" id="movBodegaOrigenGroup">
+                  <label for="movBodegaOrigen">Bodega origen</label>
+                  <select id="movBodegaOrigen">
+                    <option value="">Selecciona bodega origen</option>
+                  </select>
                 </div>
           
-                <div class="form-group">
-                  <label for="movBodegaDestino">Bodega destino (ID)</label>
-                  <input id="movBodegaDestino" type="number" min="1"
-                         placeholder="Solo ENTRADA / TRANSFERENCIA" />
+                <div class="form-group" id="movBodegaDestinoGroup">
+                  <label for="movBodegaDestino">Bodega destino</label>
+                  <select id="movBodegaDestino">
+                    <option value="">Selecciona bodega destino</option>
+                  </select>
                 </div>
               </div>
           
               <div class="form-grid">
                 <div class="form-group">
-                  <label for="movProductoId">Producto (ID)</label>
-                  <input id="movProductoId" type="number" min="1" required
-                         placeholder="ID del producto" />
+                  <label for="movProductoId">Producto</label>
+                  <select id="movProductoId" required>
+                    <option value="">Selecciona un producto</option>
+                  </select>
                 </div>
           
                 <div class="form-group">
@@ -239,9 +278,7 @@
               <div class="btn-row">
                 <!-- Solo ADMIN debería poder crear, lo marcamos para permisos en front -->
                 <button type="submit"
-                        class="btn btn-primary btn-sm"
-                        data-admin-only
-                        data-hide="true">
+                        class="btn btn-primary btn-sm">
                   <span class="icon">📥</span>
                   <span>Crear movimiento</span>
                 </button>
@@ -274,6 +311,19 @@
             </form>
           
             <div class="table-wrapper" id="movimientosTableWrapper" aria-label="Listado de movimientos"></div>
+            
+            <!-- Modal de detalles de movimiento -->
+            <div id="movimientoDetalleModal" class="modal" style="display: none;">
+              <div class="modal-content">
+                <div class="modal-header">
+                  <h3>Detalles del Movimiento</h3>
+                  <button class="modal-close" id="cerrarModalDetalle">&times;</button>
+                </div>
+                <div class="modal-body" id="movimientoDetalleContent">
+                  <!-- Contenido dinámico -->
+                </div>
+              </div>
+            </div>
           </section>
           
 
@@ -311,6 +361,17 @@
             </form>
 
             <div class="table-wrapper" id="auditoriasTableWrapper" aria-label="Listado de auditorías"></div>
+            
+            <!-- Modal de detalles de auditoría -->
+            <div id="auditoriaDetalleModal" class="modal" style="display: none;">
+              <div class="modal-content">
+                <div class="modal-header">
+                  <h3>Detalles de la Auditoría</h3>
+                  <button class="modal-close" id="cerrarModalAuditoria">&times;</button>
+                </div>
+                <div class="modal-body" id="auditoriaDetalleContent"></div>
+              </div>
+            </div>
           </section>
 
           <!-- USUARIOS -->

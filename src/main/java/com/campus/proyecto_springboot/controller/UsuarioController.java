@@ -1,10 +1,13 @@
 package com.campus.proyecto_springboot.controller;
 
 import com.campus.proyecto_springboot.dto.CambiarRolRequest;
+import com.campus.proyecto_springboot.exception.InvalidInputException;
 import com.campus.proyecto_springboot.exception.ResourceNotFoundException;
 import com.campus.proyecto_springboot.model.Usuario;
+import com.campus.proyecto_springboot.security.CurrentUserService;
 import com.campus.proyecto_springboot.service.Usuario.UsuarioServiceImpl;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -17,6 +20,12 @@ public class UsuarioController {
 
     @Autowired
     private UsuarioServiceImpl usuarioService;
+
+    @Autowired
+    private CurrentUserService currentUserService;
+
+    @Value("${app.root.user.documento:root}")
+    private String rootDocumento;
 
     // Obtener todos los usuarios
     @GetMapping
@@ -92,6 +101,17 @@ public class UsuarioController {
         
         if (request.getNuevoRol() == null) {
             throw new IllegalArgumentException("El nuevo rol es obligatorio");
+        }
+
+        // Validar que no se pueda cambiar el rol del usuario root
+        if (rootDocumento != null && rootDocumento.equals(existing.getDocumento())) {
+            throw new InvalidInputException("No se puede cambiar el rol del usuario root.");
+        }
+
+        // Validar que no se pueda cambiar el rol del usuario logueado
+        Long currentUserId = currentUserService.getCurrentUserId();
+        if (currentUserId != null && currentUserId.equals(existing.getId())) {
+            throw new InvalidInputException("No puedes cambiar tu propio rol.");
         }
         
         existing.setRole(request.getNuevoRol());

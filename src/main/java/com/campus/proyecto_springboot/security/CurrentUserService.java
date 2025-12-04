@@ -24,7 +24,7 @@ public class CurrentUserService {
         // Esto asume que en tu UserDetails el "username" es el documento
         String documento = auth.getName(); // el subject del JWT / username
 
-        Usuario usuario = usuarioRepository.findByNombre(documento);
+        Usuario usuario = usuarioRepository.findByDocumento(documento);
 
         return usuario != null ? usuario.getId() : null;
     }

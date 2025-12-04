@@ -23,18 +23,16 @@ public class Auditoria {
     @Column(nullable = false)
     private LocalDateTime fechaHora;
 
-    @ManyToOne
+    @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "usuario_responsable_id")
     private Usuario usuarioResponsable;
 
     @Column(nullable = false)
     private String entidadAfectada;
 
-    @Lob
     @Column(columnDefinition = "TEXT")
     private String valoresAnteriores;
 
-    @Lob
     @Column(columnDefinition = "TEXT")
     private String valoresNuevos;
 }

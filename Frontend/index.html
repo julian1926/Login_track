@@ -5,6 +5,8 @@
   <title>LogiTrack - Acceso</title>
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <link rel="stylesheet" href="css/styles.css" />
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
 </head>
 <body>
 <div class="app-shell">
@@ -26,11 +28,7 @@
         <button class="nav-btn nav-btn--ghost" data-nav="register">
           <span class="icon">🧾</span>
           <span>Registro</span>
-        </button>
-        <a class="nav-btn nav-btn--primary" href="dashboard.html">
-          <span class="icon">📊</span>
-          <span>Ir al panel</span>
-        </a>
+        </button>              
       </nav>
     </div>
   </header>
@@ -124,8 +122,8 @@
                    aria-labelledby="tab-register">
             <h2 class="section-title">Registro de usuario</h2>
             <p class="section-subtitle">
-              Crea un usuario en la API. Todos los nuevos usuarios se registrarán como usuarios normales (USER).
-              Solo un administrador puede otorgar permisos de administrador.
+              Crea un usuario en la API. Todos los nuevos usuarios se registrarán como usuarios normales,
+              si quiere permisos de <b>ADMIN</b>, habla con un administrador para obtener el rol <b>ADMIN</b>
             </p>
 
             <form id="registerForm" aria-label="Formulario de registro">
@@ -140,11 +138,18 @@
                 </div>
                 <div class="form-group">
                   <label for="regDocumento">Documento</label>
-                  <input id="regDocumento" name="documento" type="text" required placeholder="Documento único" />
+                  <input id="regDocumento" name="documento" type="text" required 
+                         pattern="[0-9]+" 
+                         title="Solo se permiten números"
+                         placeholder="Solo números (ej: 123456789)" />
+                  <small class="form-hint">Solo se permiten números</small>
                 </div>
                 <div class="form-group">
                   <label for="regPassword">Contraseña</label>
-                  <input id="regPassword" name="password" type="password" required placeholder="Mínimo 6 caracteres" />
+                  <input id="regPassword" name="password" type="password" required 
+                         minlength="6"
+                         placeholder="Mínimo 6 caracteres" />
+                  <small class="form-hint">Mínimo 6 caracteres</small>
                 </div>
               </div>
 

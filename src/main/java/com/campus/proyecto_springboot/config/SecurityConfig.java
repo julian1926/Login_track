@@ -31,7 +31,10 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         // públicos
                         .requestMatchers("/auth/**").permitAll()
-                        .requestMatchers("/swagger-ui/**", "/v3/api-docs/**").permitAll()
+                        // Swagger/OpenAPI - acceso público
+                        .requestMatchers("/swagger-ui.html", "/swagger-ui/**", "/swagger-ui/index.html").permitAll()
+                        .requestMatchers("/v3/api-docs/**", "/v3/api-docs", "/api-docs/**", "/api-docs").permitAll()
+                        .requestMatchers("/swagger-resources/**", "/webjars/**", "/configuration/**").permitAll()
 
                         // 👉 Movimientos: accesibles a ADMIN o a quienes tengan permisos de movimiento
                         .requestMatchers(HttpMethod.GET, "/movimientoInventario/**")
@@ -43,11 +46,27 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.PUT, "/movimientoInventario/**")
                         .hasAnyAuthority("CREATE_MOVIMIENTO_INVENTARIO", "ROLE_ADMIN") // o UPDATE si lo defines
 
-                        // 👉 Bodegas, productos, auditorías, usuarios: SOLO ADMIN
-                        .requestMatchers("/bodegas/**").hasRole("ADMIN")
-                        .requestMatchers("/productos/**").hasRole("ADMIN")
+                        // 👉 Bodegas: GET permitido para todos autenticados, POST/PUT/DELETE solo ADMIN
+                        .requestMatchers(HttpMethod.GET, "/bodegas/**").authenticated()
+                        .requestMatchers(HttpMethod.POST, "/bodegas/**").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.PUT, "/bodegas/**").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.DELETE, "/bodegas/**").hasRole("ADMIN")
+                        
+                        // 👉 Productos: GET permitido para todos autenticados, POST/PUT/DELETE solo ADMIN
+                        .requestMatchers(HttpMethod.GET, "/productos/**").authenticated()
+                        .requestMatchers(HttpMethod.POST, "/productos/**").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.PUT, "/productos/**").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.DELETE, "/productos/**").hasRole("ADMIN")
+                        
+                        // 👉 Auditorías: SOLO ADMIN
                         .requestMatchers("/auditorias/**").hasRole("ADMIN")
-                        .requestMatchers("/usuarios/**").hasRole("ADMIN")
+                        
+                        // 👉 Usuarios: GET permitido para todos autenticados (para cargar lista), POST/PUT/DELETE/PATCH solo ADMIN
+                        .requestMatchers(HttpMethod.GET, "/api/usuarios/**").authenticated()
+                        .requestMatchers(HttpMethod.POST, "/api/usuarios/**").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.PUT, "/api/usuarios/**").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.DELETE, "/api/usuarios/**").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.PATCH, "/api/usuarios/**").hasRole("ADMIN")
 
                         // cualquier otra ruta autenticada
                         .anyRequest().authenticated()

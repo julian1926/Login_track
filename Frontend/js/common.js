@@ -1,7 +1,7 @@
 // js/common.js
 
 // Ajusta el puerto si tu backend usa otro
-const API_URL = "http://localhost:8081";
+const API_URL = "http://localhost:8080";
 
 const alertArea = document.getElementById("alertArea");
 
@@ -29,6 +29,55 @@ function renderAlert(message, type = "info") {
       <span>${message}</span>
     </div>
   `;
+}
+
+// Función helper para SweetAlert2
+function showAlert(message, type = "info", title = null) {
+  if (typeof Swal === 'undefined') {
+    // Fallback a renderAlert si SweetAlert2 no está disponible
+    renderAlert(message, type);
+    return;
+  }
+
+  const config = {
+    toast: true,
+    position: 'top-end',
+    showConfirmButton: false,
+    timer: 3000,
+    timerProgressBar: true,
+    didOpen: (toast) => {
+      toast.addEventListener('mouseenter', Swal.stopTimer);
+      toast.addEventListener('mouseleave', Swal.resumeTimer);
+    }
+  };
+
+  switch (type) {
+    case "success":
+      Swal.fire({
+        ...config,
+        icon: 'success',
+        title: title || 'Éxito',
+        text: message
+      });
+      break;
+    case "error":
+      Swal.fire({
+        ...config,
+        icon: 'error',
+        title: title || 'Error',
+        text: message
+      });
+      break;
+    case "info":
+    default:
+      Swal.fire({
+        ...config,
+        icon: 'info',
+        title: title || 'Información',
+        text: message
+      });
+      break;
+  }
 }
 
 // JWT helpers
