@@ -1,7 +1,7 @@
 // js/common.js
 
 // Ajusta el puerto si tu backend usa otro
-const API_URL = "http://localhost:8080";
+const API_URL = "http://localhost:8081";
 
 const alertArea = document.getElementById("alertArea");
 

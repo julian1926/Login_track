@@ -5,19 +5,32 @@ import com.campus.proyecto_springboot.dto.ResumenGeneralDTO;
 import com.campus.proyecto_springboot.dto.StockPorBodegaDTO;
 import com.campus.proyecto_springboot.model.DetalleMovimiento;
 import com.campus.proyecto_springboot.model.MovimientoInventario;
+import com.campus.proyecto_springboot.model.Producto;
 import com.campus.proyecto_springboot.model.TipoMovimiento;
 import com.campus.proyecto_springboot.repository.MovimientoInventarioRepository;
+import com.campus.proyecto_springboot.repository.ProductoRepository;
+import com.campus.proyecto_springboot.service.MovimientoSpecification;
+import com.campus.proyecto_springboot.service.ProductoSpecifications;
+import jakarta.annotation.Nullable;
+import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 
+import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.*;
 import java.util.stream.Collectors;
 
 @Service
+@RequiredArgsConstructor
 public class ReporteServiceImpl implements ReporteService {
 
     @Autowired
     private MovimientoInventarioRepository movimientoInventarioRepository;
+
+    @Autowired
+    private ProductoRepository productoRepository;
 
     @Override
     public ResumenGeneralDTO obtenerResumenGeneral() {
@@ -125,5 +138,31 @@ public class ReporteServiceImpl implements ReporteService {
         resumen.setProductosMasMovidos(productosMasMovidosOrdenado);
 
         return resumen;
+    }
+
+    public List<Producto> reporteInventario(String nombre, Integer stockMin, Integer stockMax) {
+
+        Specification<Producto> spec =
+                Specification.where(ProductoSpecifications.nombreContiene(nombre))
+                        .and(ProductoSpecifications.stockEntre(stockMin, stockMax));
+
+        return productoRepository.findAll(spec);
+    }
+
+    public List<MovimientoInventario> reporteMovimientos(
+            TipoMovimiento tipoMovimiento,
+            LocalDate desde,
+            LocalDate hasta,
+            Long detalles
+    ) {
+        LocalDateTime d1 = (desde != null) ? desde.atStartOfDay() : null;
+        LocalDateTime d2 = (hasta != null) ? hasta.atTime(23, 59, 59) : null;
+
+        Specification<MovimientoInventario> spec =
+                Specification.where(MovimientoSpecification.tipoEs(tipoMovimiento))
+                        .and(MovimientoSpecification.fechaEntre(d1, d2))
+                        .and(MovimientoSpecification.productoIdEs(detalles));
+
+        return movimientoInventarioRepository.findAll(spec);
     }
 }
