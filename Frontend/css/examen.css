@@ -1,0 +1,276 @@
+/* ======================================================
+   VARIABLES GENERALES (MISMOS COLORES Y ESTILO DEL INDEX)
+   ====================================================== */
+   :root {
+    --color-bg: #f3f4f6;
+    --color-bg-soft: #e5e7eb;
+    --color-card: #ffffff;
+    --color-border: #d1d5db;
+    --color-border-strong: #9ca3af;
+    --color-primary: #2563eb;
+    --color-primary-soft: rgba(37, 99, 235, 0.08);
+    --color-primary-dark: #1d4ed8;
+    --color-text: #111827;
+    --color-text-soft: #6b7280;
+  
+    --radius-lg: 18px;
+    --radius-md: 10px;
+    --shadow-soft: 0 18px 40px rgba(15,23,42,0.08);
+    --shadow-sm: 0 8px 16px rgba(15,23,42,0.05);
+  
+    --transition-fast: 0.18s ease-out;
+  
+    --container-max: 1120px;
+  }
+  
+  /* ======================================================
+     BASE
+     ====================================================== */
+  * {
+    box-sizing: border-box;
+  }
+  
+  body {
+    margin: 0;
+    min-height: 100vh;
+    font-family: system-ui, sans-serif;
+    background: var(--color-bg);
+    color: var(--color-text);
+    display: flex;
+    flex-direction: column;
+  }
+  
+  a {
+    color: inherit;
+    text-decoration: none;
+  }
+  
+  /* ======================================================
+     LAYOUT – HEADER
+     ====================================================== */
+  
+  .app-shell {
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+  }
+  
+  header.app-header {
+    border-bottom: 1px solid rgba(209, 213, 219, 0.9);
+    background: #ffffff;
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    box-shadow: 0 2px 8px rgba(15,23,42,0.04);
+  }
+  
+  .header-inner {
+    max-width: var(--container-max);
+    margin: 0 auto;
+    padding: 0.75rem 1.5rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+  }
+  
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: .65rem;
+  }
+  
+  .brand-logo {
+    width: 38px;
+    height: 38px;
+    border-radius: 12px;
+    background: var(--color-primary);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #eff6ff;
+    font-weight: 700;
+    box-shadow: 0 6px 16px rgba(37,99,235,0.3);
+  }
+  
+  .nav-main {
+    display: flex;
+    align-items: center;
+    gap: .4rem;
+  }
+  
+  .nav-btn {
+    border: none;
+    background: transparent;
+    padding: .4rem .85rem;
+    border-radius: 999px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: .35rem;
+    color: var(--color-text-soft);
+    transition: var(--transition-fast);
+  }
+  
+  .nav-btn--ghost:hover {
+    background: var(--color-primary-soft);
+    color: var(--color-primary);
+  }
+  
+  /* ======================================================
+     MAIN
+     ====================================================== */
+  
+  main.app-main {
+    flex: 1;
+    display: flex;
+    justify-content: center;
+    padding: 1.75rem 1.25rem 2.5rem;
+  }
+  
+  .main-inner {
+    max-width: var(--container-max);
+    width: 100%;
+    display: grid;
+    grid-template-columns: minmax(220px, .8fr) minmax(0, 1.6fr);
+    gap: 1.25rem;
+  }
+  
+  @media (max-width: 900px) {
+    .main-inner {
+      grid-template-columns: 1fr;
+    }
+  }
+  
+  /* ======================================================
+     PANEL LATERAL
+     ====================================================== */
+  
+  .intro-panel {
+    background: #fff;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    padding: 1.1rem 1.2rem;
+    box-shadow: var(--shadow-soft);
+    display: flex;
+    flex-direction: column;
+    gap: .8rem;
+  }
+  
+  .intro-title span {
+    color: var(--color-primary);
+  }
+  
+  /* ======================================================
+     PANEL DE CONTENIDO
+     ====================================================== */
+  
+  .content-panel {
+    background: #fff;
+    border: 1px solid var(--color-border);
+    box-shadow: var(--shadow-soft);
+    border-radius: var(--radius-lg);
+    padding: 1.1rem 1.2rem;
+    display: flex;
+    flex-direction: column;
+    gap: .9rem;
+  }
+  
+  .content-body {
+    background: #f9fafb;
+    border: 1px solid var(--color-border);
+    border-radius: 12px;
+    padding: 1.5rem;
+    min-height: 420px;
+  }
+  
+  /* ======================================================
+     CARD DEL EXAMEN
+     ====================================================== */
+  
+  .exam-card {
+    background: #ffffff;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    padding: 1.2rem 1.3rem;
+    box-shadow: var(--shadow-sm);
+    display: flex;
+    flex-direction: column;
+    gap: .9rem;
+  }
+  
+  .exam-title {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 600;
+  }
+  
+  .exam-text {
+    font-size: .9rem;
+    color: var(--color-text-soft);
+    margin: 0;
+  }
+  
+  /* TEXTAREA */
+  .exam-textarea {
+    width: 100%;
+    min-height: 120px;
+    resize: vertical;
+    border-radius: 10px;
+    border: 1px solid var(--color-border);
+    padding: .6rem .75rem;
+    font-size: .9rem;
+    background: #fff;
+    box-shadow: inset 0 1px 3px rgba(0,0,0,0.04);
+    transition: border var(--transition-fast), box-shadow var(--transition-fast);
+  }
+  
+  .exam-textarea:focus {
+    outline: none;
+    border-color: var(--color-primary);
+    box-shadow: 0 0 0 2px rgba(37,99,235,0.25);
+  }
+  
+  /* ======================================================
+     BOTONES
+     ====================================================== */
+  
+  .btn-row {
+    display: flex;
+    gap: .6rem;
+  }
+  
+  .btn {
+    border: none;
+    padding: .45rem .95rem;
+    border-radius: 999px;
+    font-size: .85rem;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: .35rem;
+    transition: var(--transition-fast);
+  }
+  
+  .btn-primary {
+    background: var(--color-primary);
+    color: #fff;
+    box-shadow: var(--shadow-sm);
+  }
+  
+  .btn-primary:hover {
+    background: var(--color-primary-dark);
+    transform: translateY(-1px);
+  }
+  
+  /* ======================================================
+     FOOTER
+     ====================================================== */
+  
+  .app-footer {
+    padding: 1rem 1.3rem;
+    text-align: center;
+    font-size: .8rem;
+    color: var(--color-text-soft);
+  }
+  

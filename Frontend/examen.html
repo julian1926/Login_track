@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <title>Examen</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <link rel="stylesheet" href="css/examen.css" />
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+</head>
+
+<body>
+<div class="app-shell">
+  <!-- HEADER -->
+  <header class="app-header" role="banner">
+    <div class="header-inner">
+      <div class="brand">
+        <div class="brand-logo" aria-hidden="true">EX</div>
+        <div class="brand-text">
+          <div class="brand-title">Examen</div>
+          <div class="brand-subtitle">Plantilla base para evaluación</div>
+        </div>
+      </div>
+
+      <nav class="nav-main" aria-label="Navegación principal">
+        <button class="nav-btn nav-btn--ghost">
+          <span class="icon">🏠</span>
+          <a href="index.html">Inicio</a>
+        </button>
+        <button class="nav-btn nav-btn--ghost">
+          <span class="icon">📄</span>
+          <a href="examen.html">Examen</a>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- MAIN -->
+  <main class="app-main" role="main">
+    <div class="main-inner">
+
+      <!-- PANEL LATERAL -->
+      <aside class="intro-panel" aria-label="Información de examen">
+        <h1 class="intro-title">
+          Bienvenido al <span>examen</span>.
+        </h1>
+        <p class="intro-text">
+          Completa los ejercicios solicitados según las instrucciones dadas por el profesor.
+        </p>
+
+        <div class="intro-grid" aria-hidden="true">
+          <div class="intro-card">
+            <div class="intro-card-title">Tiempo</div>
+            <div class="intro-card-value">Limitado</div>
+            <p class="intro-footnote">Gestiona bien cada pregunta.</p>
+          </div>
+          <div class="intro-card">
+            <div class="intro-card-title">Formato</div>
+            <div class="intro-card-value">Libre</div>
+            <p class="intro-footnote">Puedes escribir código o respuestas cortas.</p>
+          </div>
+        </div>
+
+        <p class="intro-footnote">
+          Revisa tu trabajo antes de enviar las respuestas.
+        </p>
+      </aside>
+
+      <!-- CARD CENTRAL DEL EXAMEN -->
+      <section class="content-panel" aria-label="Panel del examen">
+        <div class="content-body">
+          <section class="section section--active">
+            <h2 class="section-title">Examen</h2>
+            <p class="section-subtitle">
+              Esta tarjeta es tu espacio para construir el contenido del examen.
+            </p>
+
+            <!-- ✨ AQUÍ ES DONDE EDITAS TU EXAMEN ✨ -->
+            <div class="exam-card">
+              <h3 class="exam-title">Pregunta 1</h3>
+              <p class="exam-text">Modifica aquí tu contenido de examen…</p>
+
+              <textarea class="exam-textarea" placeholder="Escribe tu respuesta aquí..."></textarea>
+
+              <div class="btn-row">
+                <button class="btn btn-primary">
+                  <span class="icon">📤</span>
+                  <span>Enviar respuesta</span>
+                </button>
+              </div>
+            </div>
+            <!-- FIN DE LA CARD DEL EXAMEN -->
+
+          </section>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="app-footer">
+    Examen · Plantilla base · HTML/CSS/JS
+  </footer>
+</div>
+
+<script src="js/examen.js"></script>
+</body>
+</html>
