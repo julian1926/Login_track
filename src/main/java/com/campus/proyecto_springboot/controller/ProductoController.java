@@ -4,8 +4,10 @@ import com.campus.proyecto_springboot.dto.CrearProductoRequest;
 import com.campus.proyecto_springboot.exception.InvalidInputException;
 import com.campus.proyecto_springboot.exception.ResourceNotFoundException;
 import com.campus.proyecto_springboot.model.Producto;
+import com.campus.proyecto_springboot.model.Proveedor;
 import com.campus.proyecto_springboot.model.StockBodega;
 import com.campus.proyecto_springboot.service.Producto.ProductoService;
+import com.campus.proyecto_springboot.service.Proveedor.ProveedorService;
 import com.campus.proyecto_springboot.service.StockBodega.StockBodegaService;
 import jakarta.transaction.Transactional;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -17,7 +19,7 @@ import java.util.List;
 import java.util.stream.Collectors;
 
 @RestController
-@RequestMapping("/productos")
+@RequestMapping({"/productos", "/api/productos"})
 public class ProductoController {
 
     @Autowired
@@ -25,6 +27,20 @@ public class ProductoController {
 
     @Autowired
     private StockBodegaService stockBodegaService;
+
+    @Autowired
+    private ProveedorService proveedorService;
+
+    // Búsqueda dinámica por categoría, precio y bodega
+    @GetMapping("/buscar")
+    public ResponseEntity<List<Producto>> buscar(
+            @RequestParam(required = false) String categoria,
+            @RequestParam(required = false) Double precioMaximo,
+            @RequestParam(required = false) Long bodegaId
+    ) {
+        List<Producto> resultados = productoService.buscarPorFiltros(categoria, precioMaximo, bodegaId);
+        return ResponseEntity.ok(resultados);
+    }
 
     // Obtener todos los productos
     @GetMapping
@@ -104,6 +120,15 @@ public class ProductoController {
         producto.setCategoria(request.getCategoria());
         producto.setPrecio(request.getPrecio());
         producto.setStock(request.getStock() != null ? request.getStock() : 0);
+
+        // Asignar proveedor si viene en la solicitud
+        if (request.getProveedorId() != null) {
+            Proveedor proveedor = proveedorService.findById(request.getProveedorId());
+            if (proveedor == null) {
+                throw new ResourceNotFoundException("Proveedor no encontrado con id: " + request.getProveedorId());
+            }
+            producto.setProveedor(proveedor);
+        }
 
         Producto nuevo = productoService.save(producto);
 

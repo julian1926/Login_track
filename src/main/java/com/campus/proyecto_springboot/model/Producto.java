@@ -20,10 +20,14 @@ public class Producto {
     @Column(length = 50, nullable = false)
     private String categoria;
 
-
     private Integer stock;
 
     private Double precio;
+
+    // Proveedor principal del producto
+    @ManyToOne
+    @JoinColumn(name = "proveedor_id")
+    private Proveedor proveedor;
 
     @Override
     public int hashCode() {

@@ -34,6 +34,7 @@ public class SecurityConfig {
                         // Swagger/OpenAPI - acceso público
                         .requestMatchers("/swagger-ui.html", "/swagger-ui/**", "/swagger-ui/index.html").permitAll()
                         .requestMatchers("/v3/api-docs/**", "/v3/api-docs", "/api-docs/**", "/api-docs").permitAll()
+
                         .requestMatchers("/swagger-resources/**", "/webjars/**", "/configuration/**").permitAll()
 
                         // 👉 Movimientos: accesibles a ADMIN o a quienes tengan permisos de movimiento

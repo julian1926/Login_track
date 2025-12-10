@@ -15,7 +15,9 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
 
 @Service
@@ -268,5 +270,115 @@ public class MovimientoInventarioServiceImpl implements MovimientoInventarioServ
         // Actualizar el campo stock del producto
         producto.setStock(stockTotal);
         productoRepository.save(producto);
+    }
+
+    @Override
+    public List<MovimientoInventario> findByUsuarioResponsableIdAndFechaBetween(Long usuarioId, LocalDate fechaInicio, LocalDate fechaFin){
+        LocalDateTime inicio = (fechaInicio != null) ?
+                fechaInicio.atStartOfDay() : LocalDateTime.of(2000, 1, 1, 0, 0);
+
+        LocalDateTime fin = (fechaFin != null) ?
+                fechaFin.atTime(23, 59, 59) : LocalDateTime.now();
+
+        return movimientoInventarioRepository
+                .findByUsuarioResponsableIdAndFechaBetween(usuarioId, inicio, fin);
+
+    }
+
+    /**
+     * Transfiere stock de una bodega a otra de forma atómica.
+     * Si algo falla al sumar en destino, todo se revierte automáticamente (rollback).
+     */
+    @Override
+    @Transactional
+    public void realizarTransferencia(Long idOrigen, Long idDestino, Long idProducto, int cantidad) {
+        // Validación básica de parámetros
+        if (idOrigen == null || idDestino == null || idProducto == null) {
+            throw new InvalidInputException("Origen, destino y producto son obligatorios.");
+        }
+        if (idOrigen.equals(idDestino)) {
+            throw new InvalidInputException("La bodega origen y destino deben ser distintas.");
+        }
+        if (cantidad <= 0) {
+            throw new InvalidInputException("La cantidad debe ser mayor a cero.");
+        }
+
+        // Obtener producto real para asegurar existencia
+        Producto producto = productoRepository.findById(idProducto)
+                .orElseThrow(() -> new ResourceNotFoundException("Producto no encontrado con id: " + idProducto));
+
+        // Validar stock en origen antes de mover
+        if (!stockBodegaService.validarStockDisponible(idProducto, idOrigen, cantidad)) {
+            Integer stockDisponible = stockBodegaService.obtenerStock(idProducto, idOrigen)
+                    .map(StockBodega::getCantidad)
+                    .orElse(0);
+            throw new InvalidInputException(
+                    String.format("Stock insuficiente en bodega origen. Disponible: %d, Requerido: %d",
+                            stockDisponible, cantidad));
+        }
+
+        // Validar capacidad en destino antes de mover
+        if (!stockBodegaService.validarCapacidadBodega(idDestino, cantidad)) {
+            Integer stockActualDestino = stockBodegaService.calcularStockTotalBodega(idDestino);
+            throw new InvalidInputException(
+                    String.format("La bodega destino no tiene capacidad. Stock actual: %d, Intento agregar: %d",
+                            stockActualDestino, cantidad));
+        }
+
+        // 1) Restar en origen
+        stockBodegaService.decrementarStock(idProducto, idOrigen, cantidad);
+
+        // 2) Sumar en destino
+        stockBodegaService.incrementarStock(idProducto, idDestino, cantidad);
+
+        // Mantener stock total del producto consistente
+        actualizarStockTotalProducto(producto);
+
+        // Registrar movimientos de salida y entrada para trazabilidad
+        Usuario responsable = obtenerUsuarioActual();
+        if (responsable == null) {
+            throw new InvalidInputException("No se pudo determinar el usuario responsable.");
+        }
+
+        MovimientoInventario salida = construirMovimiento(
+                TipoMovimiento.SALIDA, idOrigen, null, producto, cantidad, responsable);
+        movimientoInventarioRepository.save(salida);
+
+        MovimientoInventario entrada = construirMovimiento(
+                TipoMovimiento.ENTRADA, null, idDestino, producto, cantidad, responsable);
+        movimientoInventarioRepository.save(entrada);
+    }
+
+    // Crea un movimiento simple con un solo detalle
+    private MovimientoInventario construirMovimiento(
+            TipoMovimiento tipo, Long bodegaOrigenId, Long bodegaDestinoId,
+            Producto producto, int cantidad, Usuario responsable) {
+
+        MovimientoInventario mov = new MovimientoInventario();
+        mov.setTipoMovimiento(tipo);
+        mov.setFecha(LocalDateTime.now());
+        mov.setUsuarioResponsable(responsable);
+
+        if (bodegaOrigenId != null) {
+            Bodega origen = new Bodega();
+            origen.setId(bodegaOrigenId);
+            mov.setBodegaOrigen(origen);
+        }
+        if (bodegaDestinoId != null) {
+            Bodega destino = new Bodega();
+            destino.setId(bodegaDestinoId);
+            mov.setBodegaDestino(destino);
+        }
+
+        DetalleMovimiento detalle = new DetalleMovimiento();
+        detalle.setCantidad(cantidad);
+        detalle.setProducto(producto);
+        detalle.setMovimiento(mov);
+
+        List<DetalleMovimiento> detalles = new ArrayList<>();
+        detalles.add(detalle);
+        mov.setDetalles(detalles);
+
+        return mov;
     }
 }

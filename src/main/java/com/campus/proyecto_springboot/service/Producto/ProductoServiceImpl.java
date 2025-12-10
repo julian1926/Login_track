@@ -1,16 +1,15 @@
 package com.campus.proyecto_springboot.service.Producto;
 
 import com.campus.proyecto_springboot.model.Producto;
-import com.campus.proyecto_springboot.model.Usuario;
 import com.campus.proyecto_springboot.repository.ProductoRepository;
-import com.campus.proyecto_springboot.repository.UsuarioRepository;
 import com.campus.proyecto_springboot.security.CurrentUserService;
 import com.campus.proyecto_springboot.service.Auditoria.AuditoriaContextService;
+import com.campus.proyecto_springboot.specification.ProductoSpecification;
 import jakarta.transaction.Transactional;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 
-import java.beans.Transient;
 import java.util.List;
 
 @Service
@@ -59,5 +58,17 @@ public class ProductoServiceImpl implements ProductoService{
     @Override
     public List<Producto> findByStockLessThan(Integer limite) {
         return productoRepository.findByStockLessThan(limite);
+    }
+
+    @Override
+    public List<Producto> buscarPorFiltros(String categoria, Double precioMaximo, Long bodegaId) {
+        // Combina los filtros que lleguen; los nulos se ignoran
+        Specification<Producto> spec = Specification.allOf(
+                ProductoSpecification.categoriaIgualA(categoria),
+                ProductoSpecification.precioMenorQue(precioMaximo),
+                ProductoSpecification.bodegaIgualA(bodegaId)
+        );
+
+        return productoRepository.findAll(spec);
     }
 }

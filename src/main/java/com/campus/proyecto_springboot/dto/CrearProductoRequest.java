@@ -15,5 +15,6 @@ public class CrearProductoRequest {
     private Integer stock;
     private Double precio;
     private Long bodegaId; // ID de la bodega donde se asignará el stock inicial
+    private Long proveedorId; // ID del proveedor principal
 }
 
